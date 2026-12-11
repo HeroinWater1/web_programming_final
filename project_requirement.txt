@@ -1,0 +1,119 @@
+PERSONAL SUBSCRIPTION TRACKER - PROJECT REQUIREMENTS
+CSS 225 Web Programming Fundamentals, Topic 16. Team of 3.
+9-10 days. 40 points: project + defence.
+
+ASK THE TEACHER FIRST
+[ ] Is a team of 3 allowed? The handbook says 4.
+[ ] Is GitHub accepted? The handbook requires GitLab.
+
+POINTS
+Frontend and accessibility                  6
+FastAPI and frontend-backend integration    8
+PostgreSQL and persistent data              6
+Authentication and authorization            8
+Reliability, testing, reproducibility       4
+Individual defence (each student)           8
+Extra features do not replace required ones.
+
+1. TOPIC FUNCTIONALITY
+[ ] Subscription CRUD (name, category, cost, due date)
+[ ] Categories
+[ ] Upcoming payments
+[ ] Record a payment; payment history
+[ ] Monthly total
+Rules:
+[ ] Monthly subscriptions only
+[ ] Recording a payment moves the due date forward one month
+[ ] One consistent rule for short months
+[ ] A user sees and changes only their own data
+Not required: real charges, banking, email, currency conversion, auto-cancel.
+
+Our decisions (not from the handbook):
+- Short months: store the billing day; if the month is shorter, use its last day.
+  Jan 31 -> Feb 28 (29 in leap years) -> Mar 31.
+- Upcoming = overdue or due in the next 7 days.
+- Cost is greater than 0, one currency, stored as Numeric (not float).
+- Double payment: the request sends the due date being paid; the backend locks
+  the row and rejects it if that date is no longer current.
+Tables: users, subscriptions, payments.
+
+2. TECHNICAL
+[ ] HTML, CSS, vanilla JavaScript; Fetch API with async/await; responsive
+[ ] Python, FastAPI; separate routers, schemas, models, services
+[ ] Pydantic v2 validation
+[ ] PostgreSQL, SQLAlchemy 2.x, Alembic migrations
+[ ] Loading, success, empty and error states
+[ ] All data comes from PostgreSQL (no hardcoded lists, no browser storage
+    instead of a database)
+
+3. SECURITY
+[ ] Register, login, JWT verification, logout on the frontend
+[ ] Argon2 password hashes only
+[ ] Ownership checked on the backend; never trust a user ID from the frontend
+[ ] No secrets in Git or frontend code; .env.example with placeholders
+[ ] Check HTTP status; clear error messages, no stack traces
+[ ] Display user text safely (textContent, not innerHTML)
+[ ] Demo data only, no real personal data
+
+4. TESTS (separate PostgreSQL test database, at least 6)
+[ ] Successful registration
+[ ] Successful login
+[ ] Protected request without valid token is rejected
+[ ] Subscription created
+[ ] Another user's change is rejected
+[ ] Invalid input is rejected (e.g. negative cost)
+[ ] Month-end date advancement
+[ ] Another user's data and payment history are not visible
+Manual: full CRUD in the browser; data survives page reload and backend
+restart; successful and rejected payment paths.
+
+5. GIT AND DOCUMENTATION
+[ ] Branches, merge requests, meaningful commits, review each other's code
+[ ] README with setup and test instructions
+[ ] ER diagram
+[ ] Migrations
+[ ] Contribution table
+[ ] AI-use statement
+Every member must understand, test and explain the code.
+Do not give secrets or private data to AI services.
+
+6. PLAN
+Day 1   Scope, 3 user scenarios, rules, roles, sketches, task board
+Day 2   ERD, models, schemas, endpoints, migrations, skeleton
+Day 3   Registration, login, auth dependencies
+Day 4   Subscription CRUD + ownership, check in /docs
+Day 5   Frontend pages, GET/POST with real data
+Day 6   Update/delete, payments, date advancement, monthly total
+Day 7   Validation, UI states, responsive styling, permissions
+Day 8   Automated and manual tests, fixes
+Day 9   README, demo data, slides, submission
+Day 10  Defence rehearsal
+Connect frontend and backend from the start, not on Day 8.
+
+7. ROLES
+Student 1   Models, migrations, ERD, database tests
+Student 2   Backend CRUD, payment rules, ownership checks, API tests
+Student 3   Frontend pages, styling, accessibility, API/auth integration,
+            UI states
+README is shared. Everyone writes code.
+
+8. SUBMIT (Moodle)
+[ ] Repository link accessible to examiners
+[ ] Source archive matching that repository version
+[ ] README, ER diagram, migrations, tests
+[ ] Contribution table and AI-use statement
+[ ] Presentation (PPTX or PDF)
+[ ] Deployment link, if any (recommended, not required)
+Another person must be able to start the project from the README.
+
+9. DEFENCE (15 minutes including setup)
+0-2     Topic, problem, users, architecture
+2-7     Live demo
+7-13    Individual explanations and questions, everyone speaks
+13-15   Extra questions
+Open the app, repository and slides beforehand. Prepare 2+ accounts and data.
+Show: login, real data, CRUD, persistence, payment workflow, and one rejected
+unauthorized or invalid action.
+Be ready to explain: browser action -> HTTP request -> validation -> business
+logic -> database -> response -> DOM update; ownership checks; one real bug you
+investigated and fixed.

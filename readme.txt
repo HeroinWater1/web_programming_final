@@ -1,53 +1,26 @@
-Community Donation Board
-CSS 225 Web Programming Fundamentals - Final Project, Topic 18
+Personal Subscription Tracker
+CSS 225 Web Programming Fundamentals - Final Project, Topic 16
 Team of 3
 
 ABOUT
-A web board where users give away items for free. A donor publishes a listing,
-other users request the item, the donor accepts one request and later confirms
-the handover.
+A web app where a user keeps track of their monthly subscriptions: what they
+cost, when the next payment is due and what has already been paid.
 
 FEATURES
 - Registration, login, logout
-- Listing CRUD (create, view, edit, delete)
-- Category filter
-- Requests for an item
-- Donor accepts or rejects requests
-- Handover confirmation
-
-BUSINESS RULES
-- One listing is one item.
-- Only one request can be accepted per listing.
-- After handover the item is unavailable.
-- Only the donor can edit or delete a listing and decide on its requests.
-
-NOT INCLUDED
-Money donations, shipping, payments, beneficiary verification, chat.
+- Subscription CRUD
+- Categories
+- Upcoming payments
+- Record a payment (moves the due date one month) and payment history
+- Monthly total
 
 TECH STACK
-- Frontend: HTML, CSS, vanilla JavaScript (Fetch API, async/await), responsive
-- Backend: Python, FastAPI (routers, schemas, models, services), Pydantic v2
+- Frontend: HTML, CSS, vanilla JavaScript
+- Backend: Python, FastAPI
 - Database: PostgreSQL, SQLAlchemy 2.x, Alembic
-- Security: JWT, Argon2 password hashing, ownership checks on the backend
-- Tests: at least 6 automated backend tests on a separate PostgreSQL database
+- Security: JWT, Argon2
 
 DATABASE TABLES
-users, donations, requests
+users, subscriptions, payments
 
-PLAN
-Day 1     Scope, user scenarios, responsibilities, sketches
-Day 2     ER diagram, models, schemas, endpoints, migrations
-Day 3     Registration, login, authentication
-Day 4     Listing CRUD and ownership checks
-Day 5     Frontend pages, connect GET/POST
-Day 6     Update/delete, request and handover workflow
-Day 7     Validation, UI states, responsive styling
-Day 8     Tests and fixes
-Day 9     README, demo data, slides, submission
-Day 10    Defence rehearsal
-
-TEAM ROLES
-Student 1   Database models, migrations, ER diagram, database tests
-Student 2   Backend CRUD, business rules, ownership checks, API tests
-Student 3   Frontend pages, styling, API/auth integration, UI states
-README is shared by all. Everyone writes code and reviews each other's work.
+Full conditions, plan and roles: project_requirement.txt
