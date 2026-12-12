@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from pathlib import Path
 import secrets
 from unittest.mock import patch
@@ -62,6 +63,7 @@ def credentials(client):
     with SessionLocal.begin() as db:
         users = select(User.id).where(User.email.in_(emails))
         subscriptions = select(Subscription.id).where(Subscription.user_id.in_(users))
+        # PostgreSQL cascades period data and limits from subscriptions and users.
         db.execute(delete(Payment).where(Payment.subscription_id.in_(subscriptions)))
         db.execute(delete(Subscription).where(Subscription.user_id.in_(users)))
         db.execute(delete(User).where(User.email.in_(emails)))
@@ -77,3 +79,15 @@ def account(client, credentials):
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return register_and_login
+
+
+@pytest.fixture
+def december_clock(client, monkeypatch):
+    from app.services import ledger
+
+    class DecemberDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 12)
+
+    monkeypatch.setattr(ledger, "date", DecemberDate)

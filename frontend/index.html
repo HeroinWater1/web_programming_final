@@ -8,10 +8,15 @@
     <link rel="icon" href="data:,">
     <link rel="preload" href="/assets/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/balance-tools.js" defer></script>
+    <script src="/assets/receipt-tools.js" defer></script>
+    <script src="/assets/presentation.js" defer></script>
+    <script src="/assets/ledger-tools.js" defer></script>
     <script src="/assets/app.js" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">К основному содержимому</a>
+    <div id="app-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <main id="auth-view" class="auth-layout" hidden>
         <div class="auth-sheet">
@@ -30,7 +35,7 @@
             <section class="auth-panel" aria-labelledby="auth-title">
                 <div class="auth-inner" id="auth-content" tabindex="-1">
                     <h1 id="auth-title">Вход в аккаунт</h1>
-                    <div role="status" aria-live="polite"><p id="auth-status" class="notice" hidden></p></div>
+                    <p id="auth-status" class="notice" hidden></p>
                     <form id="auth-form">
                         <div class="field">
                             <label for="auth-email">Электронная почта</label>
@@ -42,7 +47,7 @@
                             <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
                             <span id="password-hint" class="field-hint" hidden>Не менее 8 символов.</span>
                         </div>
-                        <p id="auth-error" class="notice notice-error" role="alert" aria-live="polite" hidden></p>
+                        <p id="auth-error" class="notice notice-error" hidden></p>
                         <button id="sign-in" class="button button-primary" type="submit">Войти</button>
                     </form>
                     <p class="auth-switch"><span id="auth-question">Нет аккаунта?</span>
@@ -79,43 +84,113 @@
                     <h1 id="dashboard-title">Мои подписки</h1>
                     <p id="today-label" class="today" hidden></p>
                 </div>
-                <button id="add-subscription" class="button button-primary" type="button">
-                    <span class="icon icon-plus" aria-hidden="true"></span>Добавить подписку
-                </button>
+                <div class="tool-actions">
+                    <button id="add-subscription" class="button button-primary" type="button">
+                        <span class="icon icon-plus" aria-hidden="true"></span>Добавить подписку
+                    </button>
+                    <button id="presentation-toggle" class="button button-secondary" type="button" aria-pressed="false">Режим показа</button>
+                </div>
             </div>
 
-            <div role="status" aria-live="polite" aria-atomic="true">
-                <p id="dashboard-status" class="notice" hidden></p>
-                <p id="loading" class="notice" hidden><span class="loader" aria-hidden="true"></span>Загружаем данные…</p>
+            <div id="dashboard-feedback" class="notice" hidden>
+                <p id="dashboard-status" tabindex="-1"></p>
+                <a id="dashboard-status-link" class="text-button" hidden></a>
             </div>
+            <p id="loading" class="notice" hidden><span class="loader" aria-hidden="true"></span>Загружаем данные…</p>
             <div id="dashboard-error" class="notice notice-error" hidden>
-                <p id="dashboard-error-message" role="alert" aria-live="polite"></p>
+                <p id="dashboard-error-message"></p>
                 <button id="retry-load" class="text-button" type="button">Повторить загрузку</button>
             </div>
 
             <div id="dashboard-data" hidden>
                 <div class="overview-grid">
                     <section class="summary-panel" aria-labelledby="summary-heading">
-                        <div class="summary-heading">
-                            <span class="icon icon-calendar" aria-hidden="true"></span>
-                            <h2 id="summary-heading"><span class="sr-only">Сводка за месяц. </span><span id="summary-month"></span></h2>
+                        <div class="receipt-heading">
+                            <div>
+                                <h2 id="summary-heading">Чек предстоящих платежей</h2>
+                                <p id="summary-month" class="summary-month"></p>
+                            </div>
+                            <button id="scenario-toggle" class="button scenario-toggle" type="button" aria-expanded="false" aria-controls="scenario-results receipt-entries scenario-other">Что, если?</button>
                         </div>
                         <dl class="summary-values">
-                            <div class="summary-paid">
-                                <dt>Оплачено за месяц</dt>
-                                <dd id="paid-total"></dd>
-                            </div>
                             <div class="summary-upcoming">
-                                <dt>Предстоит до конца месяца</dt>
-                                <dd id="upcoming-total"></dd>
+                                <dt id="upcoming-total-label">До конца месяца</dt>
+                                <dd><button id="upcoming-breakdown-toggle" class="receipt-total" type="button" aria-labelledby="upcoming-total-label upcoming-total" aria-haspopup="dialog"><span id="upcoming-total" class="summary-amount"></span><span class="receipt-chevron" aria-hidden="true">›</span></button></dd>
+                            </div>
+                            <div class="summary-paid">
+                                <dt id="paid-total-label">Уже оплачено</dt>
+                                <dd><button id="paid-breakdown-toggle" class="receipt-total" type="button" aria-labelledby="paid-total-label paid-total" aria-haspopup="dialog"><span id="paid-total" class="summary-amount"></span><span class="receipt-chevron" aria-hidden="true">›</span></button></dd>
                             </div>
                         </dl>
-                        <div class="summary-bar" id="summary-bar" aria-hidden="true" hidden></div>
+                        <div id="hours">
+                            <form id="hours-form" autocomplete="off">
+                                <label class="rate">Ставка
+                                    <input id="hourly-rate" name="rate" inputmode="decimal" value="1 840" maxlength="18" aria-describedby="rate-error">
+                                    ₸/ч
+                                </label>
+                                <button id="hours-toggle" class="button" type="submit" aria-expanded="false" aria-controls="hours-result">Показать в часах</button>
+                            </form>
+                            <p id="rate-error" role="alert" hidden></p>
+                            <div id="hours-result" hidden>
+                                <strong id="hours-total"></strong>
+                                <div id="hours-bar" aria-hidden="true"></div>
+                                <ul id="hours-list"></ul>
+                            </div>
+                        </div>
+                        <section id="scenario-results" class="scenario-results" aria-labelledby="scenario-heading" hidden>
+                            <div class="scenario-heading">
+                                <h3 id="scenario-heading">Сценарий</h3>
+                                <button id="scenario-reset" class="text-button" type="button">Сбросить</button>
+                            </div>
+                            <dl class="scenario-values">
+                                <div><dt>Новый прогноз</dt><dd id="scenario-forecast"></dd></div>
+                                <div id="scenario-savings-area">
+                                    <dt>Экономия</dt><dd id="scenario-savings"></dd>
+                                    <dd class="scenario-cut" aria-hidden="true"><ul id="scenario-savings-entries" class="scenario-savings-entries" hidden></ul></dd>
+                                </div>
+                            </dl>
+                            <p class="scenario-annual">За 12 платежей <strong id="scenario-annual"></strong></p>
+                        </section>
+                        <div id="receipt-schedule" class="schedule-overview">
+                            <section class="schedule-next" aria-labelledby="next-payment-heading">
+                                <h3 id="next-payment-heading">Ближайший платёж</h3>
+                                <div id="next-payment" class="next-payment" hidden>
+                                    <p id="next-payment-name" class="next-payment-name"></p>
+                                    <time id="next-payment-date" class="next-payment-date"></time>
+                                    <p id="next-payment-amount" class="next-payment-amount"></p>
+                                </div>
+                                <p id="next-payment-empty" class="schedule-note" hidden></p>
+                            </section>
+                            <section class="schedule-overdue" aria-labelledby="overdue-heading">
+                                <h3 id="overdue-heading">Просрочено</h3>
+                                <p id="overdue-count" class="schedule-note"></p>
+                                <a id="overdue-link" class="text-button" hidden></a>
+                            </section>
+                        </div>
+                        <p id="scenario-prompt" class="scenario-prompt" hidden>Выберите подписки, которые хотите исключить.</p>
+                        <p id="receipt-empty" class="receipt-empty" hidden>До конца месяца платежей нет.</p>
+                        <ul id="receipt-entries" class="receipt-entries" aria-label="Строки чека"></ul>
+                        <div id="scenario-other" class="scenario-other" hidden>
+                            <h3>Другие подписки</h3>
+                            <p>Их исключение меняет только оценку за 12 платежей.</p>
+                            <ul id="scenario-other-list" class="receipt-entries" aria-label="Другие подписки в сценарии"></ul>
+                        </div>
+                        <div class="receipt-tools" aria-label="Инструменты кабинета">
+                            <button id="calendar-toggle" class="text-button" type="button" aria-haspopup="dialog">Календарь</button>
+                            <button id="budget-toggle" class="text-button" type="button" aria-haspopup="dialog">Лимит</button>
+                            <button id="compare-toggle" class="text-button" type="button" aria-haspopup="dialog">Сравнить</button>
+                            <button id="rewind-toggle" class="text-button" type="button" aria-haspopup="dialog">Перемотка месяца</button>
+                        </div>
                     </section>
                     <section class="panel upcoming-panel" aria-labelledby="upcoming-heading">
                         <div class="panel-header">
                             <h2 id="upcoming-heading">Ближайшие платежи</h2>
                             <span id="subscription-count" class="item-count" hidden></span>
+                        </div>
+                        <div class="ledger-tools">
+                            <button id="batch-toggle" class="text-button" type="button" aria-haspopup="dialog">Записать несколько оплат</button>
+                            <button id="move-toggle" class="text-button" type="button" aria-haspopup="dialog">Сменить карту</button>
+                            <button id="archive-toggle" class="text-button" type="button" aria-haspopup="dialog">Архив</button>
                         </div>
                         <div id="subscriptions-empty" class="empty-state" hidden>
                             <span class="empty-icon icon icon-calendar" aria-hidden="true"></span>
@@ -140,6 +215,7 @@
                 <section class="panel history-panel" aria-labelledby="history-heading">
                     <div class="panel-header">
                         <h2 id="history-heading" tabindex="-1">История платежей</h2>
+                        <button id="reconcile-toggle" class="text-button" type="button" aria-haspopup="dialog">Сверить квитанции</button>
                     </div>
                     <div id="payments-empty" class="history-empty" hidden>
                         <p>После подтверждения оплаты здесь появятся дата и сумма платежа.</p>
@@ -162,6 +238,7 @@
 
     <dialog id="action-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
         <div class="dialog-inner">
+            <div id="dialog-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
             <div class="dialog-heading">
                 <h2 id="dialog-title" tabindex="-1"></h2>
                 <button id="dialog-close" class="icon-button" type="button" aria-label="Закрыть"><span class="icon icon-close" aria-hidden="true"></span></button>
@@ -189,12 +266,54 @@
                         <input id="subscription-date" name="next_payment_date" type="date" autocomplete="off" max="9999-12-31" required>
                     </div>
                 </fieldset>
-                <p id="dialog-error" class="notice notice-error" role="alert" aria-live="polite" hidden></p>
+                <p id="dialog-error" class="notice notice-error" hidden></p>
                 <div class="dialog-actions">
                     <button id="dialog-cancel" class="button button-secondary" type="button">Отмена</button>
                     <button id="dialog-submit" class="button button-primary" type="submit"></button>
                 </div>
+                <div id="subscription-extra" class="subscription-extra" hidden>
+                    <button id="subscription-options" class="text-button" type="button" aria-expanded="false" aria-controls="subscription-optional-fields">Логотип, карта, пробный период, доля и продление</button>
+                    <fieldset id="subscription-optional-fields" class="subscription-fields" hidden>
+                        <legend class="sr-only">Дополнительные условия подписки</legend>
+                        <div class="field">
+                            <label for="subscription-brand">Логотип</label>
+                            <select id="subscription-brand" name="brand_mode">
+                                <option value="auto">По названию</option>
+                                <option value="none">Без логотипа</option>
+                            </select>
+                            <span class="field-hint" id="brand-preview" role="status"></span>
+                        </div>
+                        <div class="field">
+                            <label for="subscription-source">Карта для оплаты</label>
+                            <input id="subscription-source" name="payment_source" maxlength="60" placeholder="Введите ярлык…" aria-describedby="source-hint">
+                            <span class="field-hint" id="source-hint">Только ярлык, без номера карты.</span>
+                        </div>
+                        <label class="trial-option">
+                            <input type="checkbox" id="subscription-trial" name="is_trial">
+                            Пробный период до первой оплаты
+                        </label>
+                        <div class="field">
+                            <label for="subscription-share">Моя доля, ₸</label>
+                            <input id="subscription-share" name="personal_share" type="text" inputmode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" maxlength="13" aria-describedby="subscription-share-hint">
+                            <span id="subscription-share-hint" class="field-hint">Оставьте пустым для полной суммы. Можно указать 0.</span>
+                        </div>
+                        <div class="field">
+                            <label for="subscription-review-days">Проверить за сколько дней</label>
+                            <input id="subscription-review-days" name="review_days" type="number" inputmode="numeric" min="1" max="365" step="1" aria-describedby="subscription-review-hint">
+                            <span id="subscription-review-hint" class="field-hint">От 1 до 365. Пустое поле отключает проверку.</span>
+                        </div>
+                    </fieldset>
+                </div>
             </form>
+        </div>
+    </dialog>
+    <dialog id="balance-dialog" aria-labelledby="balance-dialog-title">
+        <div class="dialog-inner">
+            <div class="dialog-heading">
+                <h2 id="balance-dialog-title" tabindex="-1"></h2>
+                <button id="balance-dialog-close" class="icon-button" type="button" aria-label="Закрыть"><span class="icon icon-close" aria-hidden="true"></span></button>
+            </div>
+            <div id="balance-dialog-content" class="balance-dialog-content"></div>
         </div>
     </dialog>
     <noscript>Для работы с подписками включите JavaScript в браузере.</noscript>

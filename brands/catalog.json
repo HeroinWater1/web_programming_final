@@ -1,0 +1,20 @@
+[
+  {
+    "key": "spotify",
+    "name": "Spotify",
+    "aliases": ["Spotify Premium", "Spotify Premium Duo", "Spotify Premium Family", "Spotify Premium Student"],
+    "icon": "/brands/spotify.svg"
+  },
+  {
+    "key": "youtube",
+    "name": "YouTube",
+    "aliases": ["YouTube Premium", "YouTube Music", "YouTube Music Premium", "YouTube Premium Family"],
+    "icon": "/brands/youtube.png"
+  },
+  {
+    "key": "netflix",
+    "name": "Netflix",
+    "aliases": ["Netflix Basic", "Netflix Standard", "Netflix Premium", "Netflix Standard with ads"],
+    "icon": "/brands/netflix.png"
+  }
+]

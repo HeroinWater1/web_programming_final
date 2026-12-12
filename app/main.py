@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.brands import BRANDS
 from app.routers import auth, ledger
 
 
@@ -30,3 +31,4 @@ def index() -> FileResponse:
 
 
 app.mount("/assets", StaticFiles(directory=FRONTEND), name="assets")
+app.mount("/brands", StaticFiles(directory=BRANDS), name="brands")

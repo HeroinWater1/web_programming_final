@@ -18,6 +18,8 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 BASE_URL = "http://127.0.0.1:8000"
 ACCOUNTS_FILE = Path(__file__).resolve().parents[1] / ".local" / "demo-accounts.json"
 PENDING_FILE = ACCOUNTS_FILE.with_name("demo-pending.json")
+SCENARIO_ACCOUNTS_FILE = ACCOUNTS_FILE.with_name("demo-scenario-accounts.json")
+SCENARIO_PENDING_FILE = ACCOUNTS_FILE.with_name("demo-scenario-pending.json")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -70,10 +72,10 @@ def restrict_password_file(path):
     )
 
 
-def save_pending(state):
-    PENDING_FILE.parent.mkdir(parents=True, exist_ok=True)
+def save_pending(state, pending_file):
+    pending_file.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=PENDING_FILE.parent, delete=False
+        mode="w", encoding="utf-8", dir=pending_file.parent, delete=False
     ) as temporary:
         path = Path(temporary.name)
 
@@ -82,12 +84,12 @@ def save_pending(state):
         with path.open("w", encoding="utf-8") as output:
             json.dump(state, output, indent=2)
             output.write("\n")
-        path.replace(PENDING_FILE)
+        path.replace(pending_file)
     finally:
         path.unlink(missing_ok=True)
 
 
-def register_account(state, role):
+def register_account(state, role, pending_file):
     if role in state:
         return state[role]
 
@@ -99,7 +101,7 @@ def register_account(state, role):
         status, _ = request("POST", "/auth/register", body=credentials, expected=(201, 409))
         if status == 201:
             state[role] = credentials
-            save_pending(state)
+            save_pending(state, pending_file)
             return credentials
 
     raise RuntimeError("Unable to register a unique demo account.")
@@ -129,6 +131,21 @@ def seed_subscription(token, subscriptions, name, category, cost, due_date):
     return subscription
 
 
+def record_initial_payments(token, subscriptions):
+    _, payments = request("GET", "/payments", token=token)
+    paid_ids = {payment["subscription_id"] for payment in payments}
+    for subscription in subscriptions:
+        if subscription["id"] in paid_ids:
+            continue
+        request(
+            "POST",
+            f"/subscriptions/{subscription['id']}/payments",
+            token=token,
+            body={"scheduled_for": subscription["next_payment_date"]},
+            expected=(200, 201),
+        )
+
+
 def seed_primary(token):
     _, summary = request("GET", "/summary", token=token)
     today = date.fromisoformat(summary["as_of"])
@@ -141,15 +158,33 @@ def seed_primary(token):
     seed_subscription(token, subscriptions, "Видеоклуб", "Развлечения", "2190.00", yesterday)
     seed_subscription(token, subscriptions, "Облачный диск", "Сервисы", "990.00", upcoming)
     music = seed_subscription(token, subscriptions, "Музыкальная студия", "Музыка", "1490.00", yesterday)
-    _, payments = request("GET", "/payments", token=token)
-    if not any(payment["subscription_id"] == music["id"] for payment in payments):
+    record_initial_payments(token, (music,))
+
+
+def seed_scenario(token):
+    _, summary = request("GET", "/summary", token=token)
+    today = date.fromisoformat(summary["as_of"])
+    month_end = calendar.monthrange(today.year, today.month)[1]
+    film_due = today.replace(day=min(today.day + 5, month_end))
+    cloud_due = today.replace(day=min(today.day + 3, month_end))
+    previous_month_end = today.replace(day=1) - timedelta(days=1)
+    film_scheduled = previous_month_end.replace(day=min(film_due.day, previous_month_end.day))
+
+    _, active = request("GET", "/subscriptions", token=token)
+    subscriptions = {entry["name"]: entry for entry in active}
+    film = seed_subscription(token, subscriptions, "Киноклуб", "Кино", "2190.00", film_scheduled)
+    music = seed_subscription(token, subscriptions, "Музыка", "Музыка", "1490.00", today)
+    seed_subscription(token, subscriptions, "Облачный диск", "Хранилище", "990.00", cloud_due)
+    seed_subscription(token, subscriptions, "Планировщик", "Учёба", "480.00", today - timedelta(days=1))
+    record_initial_payments(token, (film, music))
+
+    film_path = f"/subscriptions/{film['id']}"
+    if film_scheduled.day != film_due.day:
+        # A shorter previous month could only establish a smaller billing_day.
         request(
-            "POST",
-            f"/subscriptions/{music['id']}/payments",
-            token=token,
-            body={"scheduled_for": music["next_payment_date"]},
-            expected=(200, 201),
+            "PATCH", film_path, token=token, body={"next_payment_date": film_due.isoformat()}
         )
+    request("PUT", f"{film_path}/usage", token=token, body={"count": 3})
 
 
 def seed_secondary(token):
@@ -160,34 +195,43 @@ def seed_secondary(token):
     seed_subscription(token, subscriptions, "Уроки рисования", "Образование", "2590.00", today)
 
 
-def prepare_accounts(*, fresh):
+def prepare_accounts(*, fresh, scenario=False):
+    accounts_file = SCENARIO_ACCOUNTS_FILE if scenario else ACCOUNTS_FILE
+    pending_file = SCENARIO_PENDING_FILE if scenario else PENDING_FILE
+    seed = seed_scenario if scenario else seed_primary
     state = {}
-    if not fresh and ACCOUNTS_FILE.exists():
-        state = json.loads(ACCOUNTS_FILE.read_text(encoding="utf-8"))
+    if not fresh and accounts_file.exists():
+        state = json.loads(accounts_file.read_text(encoding="utf-8"))
         if state.get("ready"):
             return
 
-    if PENDING_FILE.exists():
-        state = json.loads(PENDING_FILE.read_text(encoding="utf-8"))
+    if pending_file.exists():
+        state = json.loads(pending_file.read_text(encoding="utf-8"))
     if not state.get("ready"):
-        seed_primary(login(register_account(state, "primary")))
-        seed_secondary(login(register_account(state, "secondary")))
+        seed(login(register_account(state, "primary", pending_file)))
+        seed_secondary(login(register_account(state, "secondary", pending_file)))
         state["ready"] = True
-        save_pending(state)
-    PENDING_FILE.replace(ACCOUNTS_FILE)
+        save_pending(state, pending_file)
+    pending_file.replace(accounts_file)
 
 
 def main():
+    global BASE_URL
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--fresh",
         action="store_true",
         help="Start or resume a new pair for a rehearsal. Keep the current pair until it is ready.",
     )
+    parser.add_argument("--scenario", action="store_true", help="Prepare the simulator walkthrough.")
+    parser.add_argument("--port", type=int, default=8000, help="Port of the local app on 127.0.0.1.")
     args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535.")
+    BASE_URL = f"http://127.0.0.1:{args.port}"
 
     try:
-        prepare_accounts(fresh=args.fresh)
+        prepare_accounts(fresh=args.fresh, scenario=args.scenario)
     except (RuntimeError, OSError, subprocess.CalledProcessError, ValueError, KeyError) as error:
         if isinstance(error, RuntimeError):
             print(error, file=sys.stderr)
@@ -196,7 +240,8 @@ def main():
         print("Rerun the same command to resume demo preparation.", file=sys.stderr)
         return 1
 
-    print("Demo accounts are ready. Open .local/demo-accounts.json to sign in.")
+    account_name = SCENARIO_ACCOUNTS_FILE.name if args.scenario else ACCOUNTS_FILE.name
+    print(f"Demo accounts are ready. Open .local/{account_name} to sign in.")
     print("Use the primary account for the walkthrough and secondary for the isolation check.")
     return 0
 
