@@ -48,6 +48,57 @@ function toolField(id, label, type, attrs = {}) {
     return { field, input };
 }
 
+// Native date inputs follow the browser locale, so day-first order needs a text field.
+function isoDate(text) {
+    const value = text.trim();
+    const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const dmy = value.match(/^(\d{1,2})[.,/-](\d{1,2})[.,/-](\d{4})$/) ?? value.match(/^(\d{2})(\d{2})(\d{4})$/);
+    if (!iso && !dmy) return "";
+    const [year, month, day] = iso ? iso.slice(1) : [dmy[3], dmy[2], dmy[1]];
+    const result = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    const date = new Date(`${result}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(result) ? result : "";
+}
+
+function dmyDate(iso) {
+    return iso ? iso.split("-").reverse().join(".") : "";
+}
+
+function setupDateInput(input) {
+    input.placeholder = "дд.мм.гггг";
+    input.inputMode = "decimal";
+    const validate = () => input.setCustomValidity(
+        !input.value || isoDate(input.value) ? "" : "Введите дату в формате дд.мм.гггг.");
+    input.addEventListener("input", validate);
+    input.addEventListener("change", validate);
+
+    const row = document.createElement("div");
+    row.className = "date-row";
+    const picker = document.createElement("input");
+    picker.type = "date";
+    picker.className = "date-picker";
+    picker.max = "9999-12-31";
+    picker.tabIndex = -1;
+    picker.setAttribute("aria-hidden", "true");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "button button-secondary";
+    open.textContent = "Календарь";
+    open.addEventListener("click", () => {
+        if (input.disabled || input.readOnly) return;
+        picker.min = input.min;
+        picker.value = isoDate(input.value);
+        picker.showPicker();
+    });
+    picker.addEventListener("change", (event) => {
+        event.stopPropagation();
+        input.value = dmyDate(picker.value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    input.replaceWith(row);
+    row.append(input, open, picker);
+}
+
 function toolStatus() {
     const status = createElement("p", "tool-status");
     status.setAttribute("role", "status");
@@ -459,7 +510,8 @@ function buildRenewal(subscription, info) {
     const status = toolStatus();
     const result = createElement("p", "tool-total");
     result.id = "renewal-status";
-    const date = toolField("renewal-date", "Дата новой проверки", "date", { max: "9999-12-31" });
+    const date = toolField("renewal-date", "Дата новой проверки", "text");
+    setupDateInput(date.input);
     const note = toolField("renewal-note", "Заметка", "textarea", { maxlength: "500", rows: "2" });
     const actions = createElement("div", "tool-actions");
     const keep = toolButton("renewal-keep", "Оставить");
@@ -468,7 +520,7 @@ function buildRenewal(subscription, info) {
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     const min = tomorrow.toISOString().split("T")[0];
     if (!min.startsWith("+")) date.input.min = min;
-    date.input.value = info.renewal?.review_on ?? "";
+    date.input.value = dmyDate(info.renewal?.review_on);
     note.input.value = info.renewal?.note ?? "";
     if (presentation) {
         note.field.hidden = true;
@@ -485,7 +537,7 @@ function buildRenewal(subscription, info) {
     }
     async function save(decision, button) {
         if (keep.getAttribute("aria-disabled") === "true" || later.getAttribute("aria-disabled") === "true") return;
-        if (decision === "later" && (!date.input.value || date.input.value <= toolsSnapshot.summary.as_of)) {
+        if (decision === "later" && (!isoDate(date.input.value) || isoDate(date.input.value) <= toolsSnapshot.summary.as_of)) {
             updateToolStatus(status, "Выберите дату после сегодняшнего дня.", true);
             date.input.focus();
             return;
@@ -496,7 +548,7 @@ function buildRenewal(subscription, info) {
                 body: {
                     scheduled_for: subscription.next_payment_date,
                     decision,
-                    review_on: decision === "later" ? date.input.value : null,
+                    review_on: decision === "later" ? isoDate(date.input.value) : null,
                     note: note.input.value.trim(),
                 },
             });

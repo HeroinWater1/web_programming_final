@@ -31,8 +31,9 @@ function buildArchive(content) {
     content.append(list, status, load);
     function restore(subscription) {
         const form = createElement("form", "tool-form");
-        const date = toolField("restore-date", "Ближайшая дата платежа", "date", { max: "9999-12-31", required: "" });
-        date.input.value = subscription.next_payment_date;
+        const date = toolField("restore-date", "Ближайшая дата платежа", "text", { required: "" });
+        setupDateInput(date.input);
+        date.input.value = dmyDate(subscription.next_payment_date);
         const submit = toolButton("restore-submit", "Вернуть подписку", "button button-primary", "submit");
         const back = toolButton("restore-back", "Назад к архиву");
         back.addEventListener("click", () => {
@@ -55,7 +56,7 @@ function buildArchive(content) {
                 back.disabled = true;
                 try {
                     const saved = await requestTool(`/subscriptions/${subscription.id}/restore`, {
-                        method: "POST", body: { next_payment_date: date.input.value },
+                        method: "POST", body: { next_payment_date: isoDate(date.input.value) },
                     });
                     if (!saved) return;
                     closeBalanceTool();
