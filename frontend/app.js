@@ -24,16 +24,22 @@ let currentAction = null;
 const dayFormat = new Intl.DateTimeFormat("ru-RU", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
 });
+const tableDateFormat = new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
+});
 const monthFormat = new Intl.DateTimeFormat("ru-RU", {
     month: "long", year: "numeric", timeZone: "UTC",
 });
-const integerFormat = new Intl.NumberFormat("ru-RU");
+const currencyOptions = { style: "currency", currency: "KZT", currencyDisplay: "narrowSymbol", useGrouping: "always" };
+const wholeTenge = new Intl.NumberFormat("ru-RU", { ...currencyOptions, maximumFractionDigits: 0 });
+const fractionalTenge = new Intl.NumberFormat("ru-RU", { ...currencyOptions, minimumFractionDigits: 2 });
 const pluralRules = new Intl.PluralRules("ru-RU");
 
 class ApiError extends Error {
-    constructor(message, status = 0) {
+    constructor(message, status = 0, field = null) {
         super(message);
         this.status = status;
+        this.field = field;
     }
 }
 
@@ -71,7 +77,11 @@ async function api(path, { method = "GET", body, account } = {}) {
 
     if (response.status === 204) return { status: response.status };
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new ApiError(errorMessage(data?.detail, response.status), response.status);
+    if (!response.ok) {
+        const detail = data?.detail;
+        const field = Array.isArray(detail) ? detail[0]?.loc?.at(-1) : null;
+        throw new ApiError(errorMessage(detail, response.status), response.status, field);
+    }
     if (data === null) throw new ApiError("Сервер вернул неожиданный ответ. Попробуйте ещё раз.");
     return { data, status: response.status };
 }
@@ -80,6 +90,52 @@ function setNotice(id, message = "") {
     const target = byId(id);
     target.hidden = !message;
     target.textContent = message;
+}
+
+function clearFormError(form) {
+    const field = form.querySelector('[aria-invalid="true"]');
+    field?.removeAttribute("aria-invalid");
+    field?.removeAttribute("aria-errormessage");
+    const error = form.querySelector('[role="alert"]');
+    setNotice(error.id);
+    form.lastElementChild.before(error);
+}
+
+function showFormError(form, message, field) {
+    const error = form.querySelector('[role="alert"]');
+    if (field instanceof HTMLInputElement && !field.matches(":disabled")) {
+        field.closest(".field").append(error);
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-errormessage", error.id);
+        field.focus();
+    }
+    setNotice(error.id, message);
+}
+
+const inputHints = {
+    email: "Введите адрес в формате name@example.com.",
+    password: "Для регистрации нужен пароль от 8 до 128 символов.",
+    monthly_cost: "Введите сумму в тенге, например 1490,50.",
+    next_payment_date: "Выберите дату ближайшего платежа.",
+};
+
+for (const form of [authForm, dialogForm]) {
+    // Keep native constraints, but present the first error in the language of the form.
+    form.addEventListener("invalid", (event) => {
+        event.preventDefault();
+        const field = event.target;
+        if (field !== form.querySelector("input:invalid")) return;
+        clearFormError(form);
+        const message = field.validity.valueMissing
+            ? `Заполните поле «${fieldNames[field.name]}».`
+            : inputHints[field.name];
+        showFormError(form, message || "Проверьте значение поля.", field);
+    }, true);
+    form.addEventListener("input", (event) => {
+        const invalidField = form.querySelector('[aria-invalid="true"]');
+        if (invalidField && event.target !== invalidField) return;
+        if (form.querySelector('[role="alert"]:not([hidden])')) clearFormError(form);
+    });
 }
 
 function setDashboardStatus(message = "", needsReview = false) {
@@ -122,11 +178,12 @@ function setAuthMode(mode) {
         passwordInput.removeAttribute("aria-describedby");
     }
     passwordInput.value = "";
-    setNotice("auth-error");
+    clearFormError(authForm);
     setNotice("auth-status");
 }
 
 function setAuthBusy(busy) {
+    byId("sign-in").setAttribute("aria-busy", String(busy));
     for (const control of [emailInput, passwordInput, byId("sign-in"), byId("switch-auth")]) {
         control.disabled = busy;
     }
@@ -142,6 +199,8 @@ function clearDashboard() {
     byId("dashboard-error").hidden = true;
     byId("subscription-list").replaceChildren();
     byId("payment-list").replaceChildren();
+    byId("summary-bar").hidden = true;
+    byId("summary-bar").style.removeProperty("--paid-share");
     byId("today-label").hidden = true;
     for (const id of ["paid-total", "upcoming-total", "summary-month", "subscription-count", "dashboard-status", "dashboard-error-message", "today-label", "account-email", "account-avatar"]) {
         byId(id).textContent = "";
@@ -156,6 +215,7 @@ function showAuth(message = "", focus = true) {
     saveSession();
     closeDialog(false);
     clearDashboard();
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     byId("dashboard-view").hidden = true;
     byId("auth-view").hidden = false;
     document.querySelector(".skip-link").href = "#auth-content";
@@ -175,10 +235,12 @@ function showDashboard(account) {
     byId("account-email").textContent = account.email;
     byId("account-email").title = account.email;
     byId("account-avatar").textContent = account.email.slice(0, 1).toUpperCase();
-    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     syncNavigation();
-    byId("main-content").focus();
-    void loadDashboard();
+    byId("main-content").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    void loadDashboard().then((subscriptions) => {
+        if (subscriptions && window.location.hash === "#history-heading") byId("history-heading").focus();
+    });
 }
 
 function formatDate(value, format = dayFormat) {
@@ -186,10 +248,8 @@ function formatDate(value, format = dayFormat) {
 }
 
 function formatMoney(value) {
-    const [whole, decimal = ""] = String(value).split(".");
-    const fraction = decimal.padEnd(2, "0");
-    const formatted = integerFormat.format(BigInt(whole));
-    return `${formatted}${fraction === "00" ? "" : `,${fraction}`}\u00a0₸`;
+    const formatter = normalizeAmount(value).endsWith(".00") ? wholeTenge : fractionalTenge;
+    return formatter.format(value);
 }
 
 function normalizeAmount(value) {
@@ -207,19 +267,31 @@ function createElement(tag, className = "", text) {
 function makeCell(className, mobileLabel) {
     const cell = createElement("td", className);
     cell.setAttribute("role", "cell");
-    if (mobileLabel) cell.append(createElement("span", "mobile-label", mobileLabel));
+    if (mobileLabel) {
+        const label = createElement("span", "mobile-label", mobileLabel);
+        label.setAttribute("aria-hidden", "true");
+        cell.append(label);
+    }
     return cell;
 }
 
 function makeDate(value) {
-    const time = createElement("time", "", formatDate(value));
+    const time = createElement("time", "", formatDate(value, tableDateFormat));
     time.dateTime = value;
     return time;
 }
 
 function nameCell(name, category) {
     const cell = makeCell("name-cell");
-    cell.append(createElement("span", "record-name", name), createElement("span", "record-category", category));
+    const identity = createElement("div", "record");
+    const initial = String.fromCodePoint(name.codePointAt(0)).toLocaleUpperCase("ru");
+    const mark = createElement("span", "record-mark", initial);
+    mark.setAttribute("aria-hidden", "true");
+    mark.dataset.tone = category.codePointAt(0) % 5;
+    const details = createElement("span", "record-details");
+    details.append(createElement("span", "record-name", name), createElement("span", "record-category", category));
+    identity.append(mark, details);
+    cell.append(identity);
     return cell;
 }
 
@@ -246,7 +318,7 @@ function makeSubscriptionRow(subscription, today) {
     if (subscription.next_payment_date < today) {
         dateCell.append(createElement("span", "overdue", "Просрочено"));
     }
-    const costCell = makeCell("cost-cell num-col");
+    const costCell = makeCell("cost-cell num-col", "Сумма");
     costCell.append(createElement("span", "row-amount", formatMoney(subscription.monthly_cost)));
     const actions = createElement("div", "row-actions");
     actions.append(
@@ -267,21 +339,32 @@ function makePaymentRow(payment) {
     paidDate.append(makeDate(payment.paid_on));
     const plannedDate = makeCell("date-cell", "Плановая дата");
     plannedDate.append(makeDate(payment.scheduled_for));
-    const cost = makeCell("cost-cell num-col");
+    const cost = makeCell("cost-cell num-col", "Сумма");
     cost.append(createElement("span", "row-amount", formatMoney(payment.amount)));
     row.append(nameCell(payment.subscription_name, payment.category), paidDate, plannedDate, cost);
     return row;
 }
 
-function renderDashboard(subscriptions, payments, summary) {
-    const previousFocus = document.activeElement;
+function renderSummary(summary) {
     const month = formatDate(summary.as_of, monthFormat);
-    byId("today-label").textContent = formatDate(summary.as_of);
+    byId("today-label").textContent = `Сегодня, ${formatDate(summary.as_of)}`;
     byId("today-label").hidden = false;
     byId("summary-month").textContent = month[0].toUpperCase() + month.slice(1);
     byId("paid-total").textContent = formatMoney(summary.paid_this_month);
     byId("upcoming-total").textContent = formatMoney(summary.upcoming_this_month);
 
+    // Only the two displayed totals participate in the comparison, in whole tiyn.
+    const paid = BigInt(normalizeAmount(summary.paid_this_month).replace(".", ""));
+    const upcoming = BigInt(normalizeAmount(summary.upcoming_this_month).replace(".", ""));
+    const total = paid + upcoming;
+    const bar = byId("summary-bar");
+    bar.hidden = total === 0n;
+    if (total > 0n) bar.style.setProperty("--paid-share", `${Number(paid * 10000n / total) / 100}%`);
+}
+
+function renderDashboard(subscriptions, payments, summary) {
+    const previousFocus = document.activeElement;
+    renderSummary(summary);
     const quantity = subscriptions.length;
     const noun = { one: "подписка", few: "подписки", many: "подписок" }[pluralRules.select(quantity)];
     byId("subscription-count").textContent = `${quantity} ${noun}`;
@@ -297,7 +380,7 @@ function renderDashboard(subscriptions, payments, summary) {
 
     if (!previousFocus.isConnected || previousFocus.closest("[hidden]")) {
         const replacement = byId(previousFocus.id);
-        (replacement && !replacement.closest("[hidden]") ? replacement : addButton).focus({ preventScroll: true });
+        (replacement && !replacement.closest("[hidden]") ? replacement : addButton).focus();
     }
 }
 
@@ -346,11 +429,37 @@ const actionLabels = {
     delete: ["Удалить подписку?", "Удалить подписку", "Удаляем…"],
 };
 
+function warnBeforeLeaving(event) {
+    event.preventDefault();
+    event.returnValue = true;
+}
+
+function draftValues() {
+    return new URLSearchParams(new FormData(dialogForm)).toString();
+}
+
+function renderDialogDescription(kind, subscription) {
+    const description = byId("dialog-description");
+    if (kind === "pay") {
+        const details = createElement("div", "confirmation");
+        details.append(
+            createElement("strong", "confirm-name", subscription.name),
+            createElement("span", "confirm-amount", formatMoney(subscription.monthly_cost)),
+            createElement("span", "confirm-date", `Плановая дата — ${formatDate(subscription.next_payment_date)}`),
+        );
+        description.replaceChildren(details, "Дата следующего платежа сдвинется на месяц.");
+    } else if (kind === "delete") {
+        description.textContent = `«${subscription.name}» исчезнет из ближайших платежей. История оплат сохранится.`;
+    } else {
+        description.textContent = "Платёж повторяется каждый месяц.";
+    }
+}
+
 function openDialog(kind, trigger, subscription) {
     if (!session || dialog.open) return;
     currentAction = { kind, trigger, subscription, busy: false };
     dialogForm.reset();
-    setNotice("dialog-error");
+    clearFormError(dialogForm);
     const editingFields = kind === "add" || kind === "edit";
     subscriptionFields.hidden = !editingFields;
     byId("dialog-title").textContent = actionLabels[kind][0];
@@ -362,16 +471,16 @@ function openDialog(kind, trigger, subscription) {
         dateInput.value = subscription.next_payment_date;
     }
 
-    let description = "Периодичность платежей — один месяц.";
-    if (kind === "pay") {
-        description = `«${subscription.name}» · ${formatMoney(subscription.monthly_cost)} за период с плановой датой ${formatDate(subscription.next_payment_date)} Ближайшая дата сдвинется на месяц.`;
-    } else if (kind === "delete") {
-        description = `«${subscription.name}» исчезнет из списка ближайших платежей. Записанные платежи останутся в истории.`;
-    }
-    byId("dialog-description").textContent = description;
+    renderDialogDescription(kind, subscription);
     setDialogBusy(false);
+    if (editingFields) currentAction.initialDraft = draftValues();
     dialog.showModal();
-    (editingFields ? nameInput : byId("dialog-cancel")).focus();
+    if (editingFields) {
+        const first = window.matchMedia("(pointer: coarse)").matches ? byId("dialog-title") : nameInput;
+        first.focus();
+    } else {
+        byId("dialog-cancel").focus();
+    }
 }
 
 function setDialogBusy(busy) {
@@ -381,6 +490,7 @@ function setDialogBusy(busy) {
     byId("dialog-close").disabled = busy;
     byId("dialog-cancel").disabled = busy;
     dialogSubmit.disabled = busy;
+    dialogSubmit.setAttribute("aria-busy", String(busy));
     dialogSubmit.textContent = actionLabels[currentAction.kind][busy ? 2 : 1];
 }
 
@@ -388,12 +498,13 @@ function closeDialog(restoreFocus = true) {
     if (!dialog.open) return;
     const trigger = currentAction?.trigger;
     currentAction = null;
+    window.removeEventListener("beforeunload", warnBeforeLeaving);
     dialog.close();
-    setNotice("dialog-error");
+    clearFormError(dialogForm);
     dialogForm.reset();
     byId("dialog-description").textContent = "";
     if (restoreFocus) {
-        (trigger?.isConnected && !trigger.closest("[hidden]") ? trigger : addButton).focus({ preventScroll: true });
+        (trigger?.isConnected && !trigger.closest("[hidden]") ? trigger : addButton).focus();
     }
 }
 
@@ -402,13 +513,12 @@ function subscriptionBody() {
     const category = categoryInput.value.trim();
     const cost = costInput.value.replace(",", ".");
     if (!name || !category) {
-        setNotice("dialog-error", "Заполните название и категорию.");
-        (name ? categoryInput : nameInput).focus();
+        const field = name ? categoryInput : nameInput;
+        showFormError(dialogForm, `Заполните поле «${fieldNames[field.name]}».`, field);
         return null;
     }
     if (!(Number(cost) > 0)) {
-        setNotice("dialog-error", "Месячная стоимость должна быть больше нуля.");
-        costInput.focus();
+        showFormError(dialogForm, "Месячная стоимость должна быть больше нуля.", costInput);
         return null;
     }
     return { name, category, monthly_cost: normalizeAmount(cost), next_payment_date: dateInput.value };
@@ -454,7 +564,7 @@ authForm.addEventListener("submit", async (event) => {
     const mode = authMode;
     const credentials = { email: emailInput.value.trim(), password: passwordInput.value };
     setNotice("auth-status");
-    setNotice("auth-error");
+    clearFormError(authForm);
     setAuthBusy(true);
     let nextFocus;
     try {
@@ -469,8 +579,11 @@ authForm.addEventListener("submit", async (event) => {
             showDashboard({ email: credentials.email, token: data.access_token });
         }
     } catch (error) {
-        setNotice("auth-error", error.message);
-        nextFocus = byId("sign-in");
+        setAuthBusy(false);
+        const field = authForm.elements.namedItem(error.field) ||
+            (error.status === 409 ? emailInput : error.status === 401 ? passwordInput : null);
+        showFormError(authForm, error.message, field);
+        if (!field) nextFocus = byId("sign-in");
     } finally {
         setAuthBusy(false);
         nextFocus?.focus();
@@ -487,6 +600,13 @@ addButton.addEventListener("click", () => openDialog("add", addButton));
 byId("empty-add").addEventListener("click", (event) => openDialog("add", event.currentTarget));
 byId("dialog-close").addEventListener("click", () => closeDialog());
 byId("dialog-cancel").addEventListener("click", () => closeDialog());
+subscriptionFields.addEventListener("input", () => {
+    if (draftValues() === currentAction.initialDraft) {
+        window.removeEventListener("beforeunload", warnBeforeLeaving);
+    } else {
+        window.addEventListener("beforeunload", warnBeforeLeaving);
+    }
+});
 dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     if (!currentAction?.busy) closeDialog();
@@ -501,7 +621,7 @@ dialogForm.addEventListener("submit", async (event) => {
     const action = currentAction;
     const account = session;
     if (!action || action.busy || !account) return;
-    setNotice("dialog-error");
+    clearFormError(dialogForm);
     let body;
     if (action.kind === "add" || action.kind === "edit") {
         body = subscriptionBody();
@@ -539,8 +659,10 @@ dialogForm.addEventListener("submit", async (event) => {
             }
         } else {
             setDialogBusy(false);
-            setNotice("dialog-error", error.message);
-            dialogSubmit.focus();
+            const field = dialogForm.elements.namedItem(error.field) ||
+                (error.status === 409 && action.kind === "edit" ? dateInput : null);
+            showFormError(dialogForm, error.message, field);
+            if (!field) dialogSubmit.focus();
         }
     } finally {
         if (currentAction === action) setDialogBusy(false);

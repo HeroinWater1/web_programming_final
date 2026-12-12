@@ -2,9 +2,11 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#142e26">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f2f6f7">
     <title>Баланс — учёт подписок</title>
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="/assets/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css">
     <script src="/assets/app.js" defer></script>
 </head>
@@ -12,113 +14,126 @@
     <a class="skip-link" href="#main-content">К основному содержимому</a>
 
     <main id="auth-view" class="auth-layout" hidden>
-        <section class="auth-cover" aria-label="Баланс — учёт подписок">
-            <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Баланс</div>
-            <div class="auth-cover-copy">
-                <p class="cover-heading">Учёт личных<br> подписок<span>.</span></p>
-                <p class="cover-note">Ближайшие платежи, история и расходы за месяц.</p>
-            </div>
-            <div class="ledger-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        </section>
+        <div class="auth-sheet">
+            <section class="auth-cover" aria-label="Баланс — учёт подписок">
+                <div class="brand" translate="no"><span class="brand-mark" aria-hidden="true"></span>Баланс</div>
+                <div class="auth-copy">
+                    <p class="cover-heading">Учёт личных подписок</p>
+                    <p class="cover-note">Ближайшие платежи, история и расходы за месяц.</p>
+                </div>
+                <div class="calendar-art" aria-hidden="true">
+                    <div class="calendar-page"><span></span></div>
+                    <div class="calendar-check"></div>
+                </div>
+            </section>
 
-        <section class="auth-panel" aria-labelledby="auth-title">
-            <div class="auth-inner" id="auth-content" tabindex="-1">
-                <h1 id="auth-title">Вход в аккаунт</h1>
-                <div role="status"><p id="auth-status" class="notice auth-status" hidden></p></div>
-                <form id="auth-form">
-                    <label class="field">
-                        <span>Электронная почта</span>
-                        <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" required>
-                    </label>
-                    <label class="field">
-                        <span>Пароль</span>
-                        <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
-                        <span id="password-hint" class="field-hint" hidden>Не менее 8 символов.</span>
-                    </label>
-                    <p id="auth-error" class="notice notice-error" role="alert" hidden></p>
-                    <button id="sign-in" class="button button-primary auth-submit" type="submit">Войти</button>
-                </form>
-                <p class="auth-switch"><span id="auth-question">Нет аккаунта?</span> <button id="switch-auth" type="button" class="text-button">Зарегистрироваться</button></p>
-            </div>
-        </section>
+            <section class="auth-panel" aria-labelledby="auth-title">
+                <div class="auth-inner" id="auth-content" tabindex="-1">
+                    <h1 id="auth-title">Вход в аккаунт</h1>
+                    <div role="status" aria-live="polite"><p id="auth-status" class="notice" hidden></p></div>
+                    <form id="auth-form">
+                        <div class="field">
+                            <label for="auth-email">Электронная почта</label>
+                            <input id="auth-email" name="email" type="email" autocomplete="email" spellcheck="false"
+                                   autocapitalize="none" placeholder="name@example.com…" maxlength="254" required>
+                        </div>
+                        <div class="field">
+                            <label for="auth-password">Пароль</label>
+                            <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+                            <span id="password-hint" class="field-hint" hidden>Не менее 8 символов.</span>
+                        </div>
+                        <p id="auth-error" class="notice notice-error" role="alert" aria-live="polite" hidden></p>
+                        <button id="sign-in" class="button button-primary" type="submit">Войти</button>
+                    </form>
+                    <p class="auth-switch"><span id="auth-question">Нет аккаунта?</span>
+                        <button id="switch-auth" type="button" class="text-button">Зарегистрироваться</button>
+                    </p>
+                </div>
+            </section>
+        </div>
     </main>
 
-    <div id="dashboard-view" class="dashboard-layout" hidden>
-        <aside class="sidebar">
-            <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Баланс</div>
-            <nav class="sidebar-nav" aria-label="Личный кабинет">
-                <a id="overview-link" class="nav-link" href="#main-content" aria-current="location"><span class="icon nav-overview" aria-hidden="true"></span>Обзор</a>
-                <a id="history-link" class="nav-link" href="#history-heading"><span class="icon nav-history" aria-hidden="true"></span>История<span class="nav-link-tail"> платежей</span></a>
-            </nav>
-            <div class="account">
-                <div id="account-avatar" class="avatar" aria-hidden="true"></div>
-                <p id="account-email" class="account-email"></p>
-                <button id="sign-out" class="sign-out" type="button">Выйти <span aria-hidden="true">↗</span></button>
+    <div id="dashboard-view" hidden>
+        <header class="site-header">
+            <div class="container masthead">
+                <div class="brand" translate="no"><span class="brand-mark" aria-hidden="true"></span>Баланс</div>
+                <nav class="navigation" aria-label="Личный кабинет">
+                    <a id="overview-link" class="nav-link" href="#main-content" aria-current="location">
+                        <span class="icon icon-overview" aria-hidden="true"></span>Обзор
+                    </a>
+                    <a id="history-link" class="nav-link" href="#history-heading">
+                        <span class="icon icon-clock" aria-hidden="true"></span>История платежей
+                    </a>
+                </nav>
+                <div class="account">
+                    <span id="account-avatar" class="avatar" aria-hidden="true"></span>
+                    <span id="account-email" translate="no"></span>
+                    <button id="sign-out" class="sign-out" type="button">Выйти <span class="icon icon-exit" aria-hidden="true"></span></button>
+                </div>
             </div>
-        </aside>
+        </header>
 
-        <main class="dashboard-content" id="main-content" tabindex="-1" aria-labelledby="dashboard-title">
+        <main class="container dashboard-content" id="main-content" tabindex="-1" aria-labelledby="dashboard-title">
             <div class="page-header">
                 <div>
-                    <p id="today-label" class="today" hidden></p>
                     <h1 id="dashboard-title">Мои подписки</h1>
+                    <p id="today-label" class="today" hidden></p>
                 </div>
-                <button id="add-subscription" class="button button-primary add-button" type="button"><span class="icon icon-plus" aria-hidden="true"></span>Добавить подписку</button>
+                <button id="add-subscription" class="button button-primary" type="button">
+                    <span class="icon icon-plus" aria-hidden="true"></span>Добавить подписку
+                </button>
             </div>
 
-            <div role="status">
-                <p id="dashboard-status" class="notice page-notice" hidden></p>
-                <p id="loading" class="notice page-notice" hidden><span class="loader" aria-hidden="true"></span>Загружаем данные…</p>
+            <div role="status" aria-live="polite" aria-atomic="true">
+                <p id="dashboard-status" class="notice" hidden></p>
+                <p id="loading" class="notice" hidden><span class="loader" aria-hidden="true"></span>Загружаем данные…</p>
             </div>
-            <div id="dashboard-error" class="notice notice-error page-notice" hidden>
-                <p id="dashboard-error-message" role="alert"></p>
+            <div id="dashboard-error" class="notice notice-error" hidden>
+                <p id="dashboard-error-message" role="alert" aria-live="polite"></p>
                 <button id="retry-load" class="text-button" type="button">Повторить загрузку</button>
             </div>
 
             <div id="dashboard-data" hidden>
                 <div class="overview-grid">
+                    <section class="summary-panel" aria-labelledby="summary-heading">
+                        <div class="summary-heading">
+                            <span class="icon icon-calendar" aria-hidden="true"></span>
+                            <h2 id="summary-heading"><span class="sr-only">Сводка за месяц. </span><span id="summary-month"></span></h2>
+                        </div>
+                        <dl class="summary-values">
+                            <div class="summary-paid">
+                                <dt>Оплачено за месяц</dt>
+                                <dd id="paid-total"></dd>
+                            </div>
+                            <div class="summary-upcoming">
+                                <dt>Предстоит до конца месяца</dt>
+                                <dd id="upcoming-total"></dd>
+                            </div>
+                        </dl>
+                        <div class="summary-bar" id="summary-bar" aria-hidden="true" hidden></div>
+                    </section>
                     <section class="panel upcoming-panel" aria-labelledby="upcoming-heading">
                         <div class="panel-header">
                             <h2 id="upcoming-heading">Ближайшие платежи</h2>
                             <span id="subscription-count" class="item-count" hidden></span>
                         </div>
                         <div id="subscriptions-empty" class="empty-state" hidden>
-                            <span class="empty-icon icon nav-overview" aria-hidden="true"></span>
+                            <span class="empty-icon icon icon-calendar" aria-hidden="true"></span>
                             <h3>Подписок пока нет</h3>
-                            <p>Добавьте подписку, чтобы увидеть дату и сумму ближайшего платежа.</p>
-                            <button id="empty-add" class="text-button" type="button">Добавить первую подписку <span aria-hidden="true">→</span></button>
+                            <p>Укажите стоимость и дату первого платежа.</p>
+                            <button id="empty-add" class="text-button" type="button">Добавить первую подписку</button>
                         </div>
                         <table id="subscription-table" class="data-table subscription-table" role="table" aria-labelledby="upcoming-heading" hidden>
                             <thead role="rowgroup">
                                 <tr role="row">
                                     <th scope="col" role="columnheader">Подписка</th>
-                                    <th scope="col" role="columnheader" aria-sort="ascending">Дата платежа</th>
-                                    <th scope="col" role="columnheader" class="num-col">За месяц</th>
+                                    <th scope="col" role="columnheader" aria-sort="ascending">Дата платежа <span class="sort-arrow" aria-hidden="true">↑</span></th>
+                                    <th scope="col" role="columnheader" class="num-col">Сумма</th>
                                     <th scope="col" role="columnheader"><span class="sr-only">Действия</span></th>
                                 </tr>
                             </thead>
                             <tbody id="subscription-list" role="rowgroup"></tbody>
                         </table>
-                    </section>
-
-                    <section class="panel summary-panel" aria-labelledby="summary-heading">
-                        <div class="panel-header">
-                            <div>
-                                <h2 id="summary-heading">Сводка за месяц</h2>
-                                <p id="summary-month" class="summary-month"></p>
-                            </div>
-                            <span class="summary-calendar icon nav-history" aria-hidden="true"></span>
-                        </div>
-                        <dl class="summary-values">
-                            <div class="summary-value">
-                                <dt>Оплачено за месяц</dt>
-                                <dd id="paid-total"></dd>
-                            </div>
-                            <div class="summary-value">
-                                <dt>Предстоит до конца месяца</dt>
-                                <dd id="upcoming-total"></dd>
-                            </div>
-                        </dl>
                     </section>
                 </div>
 
@@ -127,7 +142,7 @@
                         <h2 id="history-heading" tabindex="-1">История платежей</h2>
                     </div>
                     <div id="payments-empty" class="history-empty" hidden>
-                        <p>Записанные платежи появятся здесь.</p>
+                        <p>После подтверждения оплаты здесь появятся дата и сумма платежа.</p>
                     </div>
                     <table id="payment-table" class="data-table payment-table" role="table" aria-labelledby="history-heading" hidden>
                         <thead role="rowgroup">
@@ -148,32 +163,33 @@
     <dialog id="action-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
         <div class="dialog-inner">
             <div class="dialog-heading">
-                <h2 id="dialog-title"></h2>
-                <button id="dialog-close" class="icon-button close-button" type="button" aria-label="Закрыть"><span class="icon icon-close" aria-hidden="true"></span></button>
+                <h2 id="dialog-title" tabindex="-1"></h2>
+                <button id="dialog-close" class="icon-button" type="button" aria-label="Закрыть"><span class="icon icon-close" aria-hidden="true"></span></button>
             </div>
-            <p id="dialog-description" class="muted"></p>
-            <form id="dialog-form">
+            <div id="dialog-description" class="dialog-description"></div>
+            <form id="dialog-form" autocomplete="off">
                 <fieldset id="subscription-fields" class="subscription-fields">
                     <legend class="sr-only">Данные подписки</legend>
-                    <label class="field">
-                        <span>Название</span>
-                        <input id="subscription-name" name="name" type="text" maxlength="100" required>
-                    </label>
-                    <label class="field">
-                        <span>Категория</span>
-                        <input id="subscription-category" name="category" type="text" maxlength="60" required>
-                    </label>
-                    <label class="field">
-                        <span>Месячная стоимость, ₸</span>
-                        <input id="subscription-cost" name="monthly_cost" type="text" inputmode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" aria-describedby="cost-hint" placeholder="0,00" maxlength="13" required>
-                        <span id="cost-hint" class="field-hint">Сумма больше нуля, до двух знаков после запятой.</span>
-                    </label>
-                    <label class="field">
-                        <span>Дата ближайшего платежа</span>
-                        <input id="subscription-date" name="next_payment_date" type="date" max="9999-12-31" required>
-                    </label>
+                    <div class="field">
+                        <label for="subscription-name">Название</label>
+                        <input id="subscription-name" name="name" type="text" maxlength="100" autocomplete="off" required>
+                    </div>
+                    <div class="field">
+                        <label for="subscription-category">Категория</label>
+                        <input id="subscription-category" name="category" type="text" maxlength="60" autocomplete="off" required>
+                    </div>
+                    <div class="field">
+                        <label for="subscription-cost">Месячная стоимость, ₸</label>
+                        <input id="subscription-cost" name="monthly_cost" type="text" inputmode="decimal" autocomplete="off"
+                               pattern="[0-9]{1,10}([.,][0-9]{1,2})?" aria-describedby="cost-hint" placeholder="1490,00…" maxlength="13" required>
+                        <span id="cost-hint" class="field-hint">До двух знаков после запятой.</span>
+                    </div>
+                    <div class="field">
+                        <label for="subscription-date">Дата ближайшего платежа</label>
+                        <input id="subscription-date" name="next_payment_date" type="date" autocomplete="off" max="9999-12-31" required>
+                    </div>
                 </fieldset>
-                <p id="dialog-error" class="notice notice-error" role="alert" hidden></p>
+                <p id="dialog-error" class="notice notice-error" role="alert" aria-live="polite" hidden></p>
                 <div class="dialog-actions">
                     <button id="dialog-cancel" class="button button-secondary" type="button">Отмена</button>
                     <button id="dialog-submit" class="button button-primary" type="submit"></button>
