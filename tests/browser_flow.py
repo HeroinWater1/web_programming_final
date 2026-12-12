@@ -818,6 +818,8 @@ def test_shared_price_renewal_and_overdue_periods_in_browser(browser, scenario_s
         shared_path = f"{SUBSCRIPTIONS}/{shared}"
         submit(page, editor.get_by_role("button", name="Сохранить изменения"), "PATCH", shared_path, 200)
         expect(editor).to_be_hidden()
+        # The breakdown renders once from the loaded snapshot, so wait for the reload.
+        expect(page.locator("#dashboard-data")).not_to_have_attribute("aria-busy", "true")
 
         page.locator("#upcoming-breakdown-toggle").click()
         upcoming = page.locator("#upcoming-breakdown-list")
