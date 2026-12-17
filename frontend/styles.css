@@ -928,3 +928,6 @@ button[aria-busy="true"] { cursor: wait; }
         background: transparent;
     }
 }
+
+.auth-inner .language-switch { float: right; margin-inline-start: 8px; }
+.language-switch { min-width: 48px; }
