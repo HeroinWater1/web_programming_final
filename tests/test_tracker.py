@@ -573,3 +573,69 @@ def test_new_operations_require_authentication_and_isolate_owners(client, accoun
     assert owner_summary["budget"]["limit"] == "5000.00"
     assert other_summary["budget"]["limit"] == "90.00"
     assert other_summary["paid_rows"] == other_summary["upcoming_rows"] == other_summary["subscription_details"] == []
+
+
+@pytest.mark.parametrize("cost", ["100000000", "10000000.01", "99999999.99"])
+def test_cost_above_limit_is_rejected_on_create_and_update(client, account, cost):
+    auth = account()
+    body = {"name": "Курс", "category": "Учёба", "monthly_cost": cost, "next_payment_date": "2027-01-31"}
+    assert client.post(SUBSCRIPTIONS, headers=auth, json=body).status_code == 422
+    item = create_subscription(client, auth, cost="500")
+    path = f"{SUBSCRIPTIONS}/{item['id']}"
+    assert client.patch(path, headers=auth, json={"monthly_cost": cost}).status_code == 422
+    assert client.get(path, headers=auth).json()["monthly_cost"] == "500.00"
+
+
+def test_cost_limit_and_smallest_cost_are_accepted(client, account):
+    auth = account()
+    assert create_subscription(client, auth, cost="10000000")["monthly_cost"] == "10000000.00"
+    assert create_subscription(client, auth, cost="0.01")["monthly_cost"] == "0.01"
+
+
+@pytest.mark.parametrize("field,length", [("name", 100), ("category", 60)])
+def test_text_length_limits(client, account, field, length):
+    auth = account()
+    body = {"name": "Курс", "category": "Учёба", "monthly_cost": "10", "next_payment_date": "2027-01-31"}
+    assert client.post(SUBSCRIPTIONS, headers=auth, json={**body, field: "я" * length}).status_code == 201
+    assert client.post(SUBSCRIPTIONS, headers=auth, json={**body, field: "я" * (length + 1)}).status_code == 422
+
+
+@pytest.mark.parametrize("bad", [
+    {"monthly_cost": "abc"}, {"monthly_cost": ""}, {"monthly_cost": None}, {"name": "a\u0000b"},
+    {"next_payment_date": "0000-01-01"}, {"next_payment_date": "2027-13-01"}, {"next_payment_date": "31.01.2027"},
+    {"review_days": 0}, {"review_days": 366}, {"personal_share": "-1"}, {"personal_share": "10000000.01"},
+])
+def test_more_invalid_subscription_inputs_are_rejected(client, account, bad):
+    auth = account()
+    body = {"name": "Курс", "category": "Учёба", "monthly_cost": "10.00", "next_payment_date": "2027-01-31"}
+    assert client.post(SUBSCRIPTIONS, headers=auth, json={**body, **bad}).status_code == 422
+    assert client.get(SUBSCRIPTIONS, headers=auth).json() == []
+
+
+def test_share_above_cost_is_rejected_without_server_error(client, account):
+    auth = account()
+    body = {"name": "Курс", "category": "Учёба", "monthly_cost": "10.00", "next_payment_date": "2027-01-31"}
+    assert client.post(SUBSCRIPTIONS, headers=auth, json={**body, "personal_share": "10.01"}).status_code == 422
+    item = create_subscription(client, auth, cost="10")
+    path = f"{SUBSCRIPTIONS}/{item['id']}"
+    assert client.patch(path, headers=auth, json={"personal_share": "10.01"}).status_code == 422
+    assert client.patch(path, headers=auth, json={"monthly_cost": "5", "personal_share": "6"}).status_code == 422
+
+
+def test_payment_on_the_last_supported_date_does_not_crash(client, account):
+    auth = account()
+    item = create_subscription(client, auth, due="9999-12-31")
+    response = client.post(f"{SUBSCRIPTIONS}/{item['id']}/payments", headers=auth, json={"scheduled_for": "9999-12-31"})
+    assert response.status_code < 500, response.text
+
+
+@pytest.mark.parametrize("password,status", [("a" * 7, 422), ("a" * 8, 201), ("a" * 128, 201), ("a" * 129, 422)])
+def test_password_length_limits(client, credentials, password, status):
+    body = {**credentials(), "password": password}
+    assert client.post("/api/auth/register", json=body).status_code == status
+
+
+@pytest.mark.parametrize("email", ["not-an-email", "a@b", "", "a" * 250 + "@example.com"])
+def test_invalid_email_is_rejected(client, credentials, email):
+    assert client.post("/api/auth/register", json={**credentials(), "email": email}).status_code == 422
+

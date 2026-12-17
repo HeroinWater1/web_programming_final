@@ -40,14 +40,16 @@ Category = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\x00]+$"),
 ]
+# A monthly subscription above this is almost certainly a typo.
+MAX_COST = Decimal("10000000")
 Cost = Annotated[
     Decimal,
-    Field(gt=0, max_digits=12, decimal_places=2, allow_inf_nan=False),
+    Field(gt=0, le=MAX_COST, max_digits=12, decimal_places=2, allow_inf_nan=False),
     AfterValidator(_in_cents),
 ]
 NonNegativeMoney = Annotated[
     Decimal,
-    Field(ge=0, max_digits=12, decimal_places=2, allow_inf_nan=False),
+    Field(ge=0, le=MAX_COST, max_digits=12, decimal_places=2, allow_inf_nan=False),
     AfterValidator(_in_cents),
 ]
 
