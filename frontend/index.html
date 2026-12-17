@@ -8,6 +8,7 @@
     <link rel="icon" href="data:,">
     <link rel="preload" href="/assets/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/language.js" defer></script>
     <script src="/assets/balance-tools.js" defer></script>
     <script src="/assets/receipt-tools.js" defer></script>
     <script src="/assets/presentation.js" defer></script>
@@ -21,13 +22,14 @@
     <main id="landing-view" class="landing" tabindex="-1" hidden>
         <header class="landing-header">
             <div class="brand" translate="no"><span class="brand-mark" aria-hidden="true"></span>Баланс</div>
+            <button class="button button-secondary language-switch" type="button">EN</button>
             <button id="landing-login" type="button" class="button button-secondary">Войти</button>
         </header>
         <section class="landing-hero">
             <h1>Все ежемесячные подписки в одном месте</h1>
             <p>Баланс напоминает о ближайших платежах, хранит историю оплат и показывает, сколько уходит за месяц. Банковскую карту подключать не нужно.</p>
             <button id="landing-register" type="button" class="button button-primary">Зарегистрироваться</button>
-            <img src="/assets/dashboard.png" alt="Кабинет «Баланса»: список подписок, сводка за месяц и история платежей">
+            <img id="dashboard-preview" alt="Кабинет «Баланса»: список подписок, сводка за месяц и история платежей">
         </section>
         <ul class="landing-features">
             <li><h2>Ближайшие платежи</h2><p>Список отсортирован по дате, просроченные платежи отмечены.</p></li>
@@ -53,6 +55,7 @@
 
             <section class="auth-panel" aria-labelledby="auth-title">
                 <div class="auth-inner" id="auth-content" tabindex="-1">
+                    <button class="button button-secondary language-switch" type="button">EN</button>
                     <h1 id="auth-title">Вход в аккаунт</h1>
                     <p id="auth-status" class="notice" hidden></p>
                     <form id="auth-form">
@@ -108,6 +111,7 @@
                         <span class="icon icon-plus" aria-hidden="true"></span>Добавить подписку
                     </button>
                     <button id="presentation-toggle" class="button button-secondary" type="button" aria-pressed="false">Режим показа</button>
+                    <button class="button button-secondary language-switch" type="button">EN</button>
                 </div>
             </div>
 

@@ -3,7 +3,7 @@
 let toolsSnapshot = null;
 let toolView = null;
 const comparisonIds = new Set();
-const calendarWeekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const calendarWeekdays = [tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс")];
 
 function updateBalanceTools(subscriptions, payments, summary) {
     const month = summary.as_of.slice(0, 7);
@@ -65,10 +65,10 @@ function dmyDate(iso) {
 }
 
 function setupDateInput(input) {
-    input.placeholder = "дд.мм.гггг";
+    input.placeholder = tr("дд.мм.гггг");
     input.inputMode = "decimal";
     const validate = () => input.setCustomValidity(
-        !input.value || isoDate(input.value) ? "" : "Введите дату в формате дд.мм.гггг.");
+        !input.value || isoDate(input.value) ? "" : tr("Введите дату в формате дд.мм.гггг."));
     input.addEventListener("input", validate);
     input.addEventListener("change", validate);
 
@@ -83,7 +83,7 @@ function setupDateInput(input) {
     const open = document.createElement("button");
     open.type = "button";
     open.className = "button button-secondary";
-    open.textContent = "Календарь";
+    open.textContent = tr("Календарь");
     open.addEventListener("click", () => {
         if (input.disabled || input.readOnly) return;
         picker.min = input.min;
@@ -125,13 +125,13 @@ function itemRow(name, amount, extra) {
 }
 
 function fullAndShare(subscription) {
-    return `Общий платёж ${formatMoney(subscription.monthly_cost)}. Моя доля ${formatMoney(subscription.personal_share ?? subscription.monthly_cost)}.`;
+    return tr`Общий платёж ${formatMoney(subscription.monthly_cost)}. Моя доля ${formatMoney(subscription.personal_share ?? subscription.monthly_cost)}.`;
 }
 
 function subscriptionItem(subscription) {
     const date = formatDate(subscription.next_payment_date);
-    const row = itemRow(subscription.name, `Общий платёж ${formatMoney(subscription.monthly_cost)}`, date);
-    row.append(createElement("span", "tool-list-info", `Моя доля ${formatMoney(subscription.personal_share ?? subscription.monthly_cost)}`));
+    const row = itemRow(subscription.name, tr`Общий платёж ${formatMoney(subscription.monthly_cost)}`, date);
+    row.append(createElement("span", "tool-list-info", tr`Моя доля ${formatMoney(subscription.personal_share ?? subscription.monthly_cost)}`));
     return row;
 }
 
@@ -180,10 +180,10 @@ async function requestTool(path, options = {}) {
     } catch (error) {
         if (toolView !== view) return null;
         if (error.status === 401) {
-            showAuth("Сессия завершилась. Войдите снова.");
+            showAuth(tr("Сессия завершилась. Войдите снова."));
             return null;
         }
-        if (timeout.aborted) throw new ApiError("Время ожидания истекло. Попробуйте ещё раз.");
+        if (timeout.aborted) throw new ApiError(tr("Время ожидания истекло. Попробуйте ещё раз."));
         throw error;
     }
 }
@@ -209,14 +209,14 @@ function buildBreakdown(content, type) {
     const rows = isPaid ? paid : upcoming;
     const total = isPaid ? summary.paid_this_month : summary.upcoming_this_month;
     const list = itemList(`${type}-breakdown-list`);
-    const explanation = isPaid ? "Платежи по фактической дате оплаты в этом месяце." : "По одному ближайшему платежу на подписку с сегодняшнего дня до конца месяца.";
+    const explanation = isPaid ? tr("Платежи по фактической дате оплаты в этом месяце.") : tr("По одному ближайшему платежу на подписку с сегодняшнего дня до конца месяца.");
     content.append(createElement("p", "dialog-description", explanation));
     if (rows.length) {
         for (const payment of rows) {
             if (isPaid) {
                 const row = itemRow(payment.subscription_name, formatMoney(payment.amount));
                 const dates = createElement("span", "tool-list-info");
-                dates.append("Плановая дата ", toolDate(payment.scheduled_for), ". Оплачено ", toolDate(payment.paid_on), ".");
+                dates.append(tr("Плановая дата "), toolDate(payment.scheduled_for), tr(". Оплачено "), toolDate(payment.paid_on), ".");
                 row.append(dates);
                 list.append(row);
             } else {
@@ -225,9 +225,9 @@ function buildBreakdown(content, type) {
         }
         content.append(list);
     } else {
-        content.append(createElement("p", "tool-empty", isPaid ? "За этот месяц оплат пока нет." : "До конца месяца платежей нет."));
+        content.append(createElement("p", "tool-empty", isPaid ? tr("За этот месяц оплат пока нет.") : tr("До конца месяца платежей нет.")));
     }
-    content.append(createElement("p", "tool-total", `Итого ${formatMoney(total)}`));
+    content.append(createElement("p", "tool-total", tr`Итого ${formatMoney(total)}`));
 }
 
 function buildCalendar(content) {
@@ -240,7 +240,7 @@ function buildCalendar(content) {
     }
     content.append(createElement("p", "dialog-description", formatDate(summary.as_of, monthFormat)));
     if (!days.size) {
-        content.append(createElement("p", "tool-empty", "До конца месяца платежей нет."));
+        content.append(createElement("p", "tool-empty", tr("До конца месяца платежей нет.")));
         return;
     }
     const calendar = createElement("div", "billing-calendar");
@@ -250,7 +250,7 @@ function buildCalendar(content) {
         calendar.append(heading);
     }
     const selected = createElement("section", "balance-tool-section");
-    const title = createElement("h3", "", "Выберите день");
+    const title = createElement("h3", "", tr("Выберите день"));
     const list = itemList("calendar-day-list");
     const status = toolStatus();
     status.classList.add("sr-only");
@@ -289,12 +289,12 @@ function buildCalendar(content) {
 function buildBudget(content) {
     const { month, summary } = toolsSnapshot;
     const form = createElement("form", "tool-form");
-    const date = toolField("budget-month", "Месяц", "month", { required: "", max: "9999-12" });
-    const amount = toolField("budget-amount", "Лимит, ₸", "text", {
+    const date = toolField("budget-month", tr("Месяц"), "month", { required: "", max: "9999-12" });
+    const amount = toolField("budget-amount", tr("Лимит, ₸"), "text", {
         inputmode: "decimal", maxlength: "13", pattern: "[0-9]{1,10}([.,][0-9]{1,2})?", required: "",
     });
-    const load = toolButton("budget-load", "Показать месяц");
-    const save = toolButton("budget-save", "Сохранить лимит", "button button-primary", "submit");
+    const load = toolButton("budget-load", tr("Показать месяц"));
+    const save = toolButton("budget-save", tr("Сохранить лимит"), "button button-primary", "submit");
     const totals = createElement("div", "tool-metrics");
     const status = toolStatus();
     let loadedMonth;
@@ -305,12 +305,12 @@ function buildBudget(content) {
         loadedMonth = budget.month;
         amount.input.value = budget.limit == null ? "" : budget.limit.replace(".", ",");
         const balance = budget.remaining == null ? null : minorUnits(budget.remaining);
-        const result = createElement("strong", "tool-money", balance == null ? "Лимит ещё не задан" : formatMinorUnits(balance < 0n ? -balance : balance));
+        const result = createElement("strong", "tool-money", balance == null ? tr("Лимит ещё не задан") : formatMinorUnits(balance < 0n ? -balance : balance));
         result.id = "budget-remaining";
         totals.replaceChildren(
-            createElement("p", "", `Оплачено ${formatMoney(budget.paid)}`),
-            createElement("p", "", `Предстоит ${formatMoney(budget.upcoming)}`),
-            createElement("p", "", balance == null ? "Прогноз" : balance < 0n ? "Превышение" : "Прогнозный остаток"), result,
+            createElement("p", "", tr`Оплачено ${formatMoney(budget.paid)}`),
+            createElement("p", "", tr`Предстоит ${formatMoney(budget.upcoming)}`),
+            createElement("p", "", balance == null ? tr("Прогноз") : balance < 0n ? tr("Превышение") : tr("Прогнозный остаток")), result,
         );
         save.disabled = false;
     }
@@ -320,7 +320,7 @@ function buildBudget(content) {
         const request = ++requestId;
         save.disabled = true;
         load.setAttribute("aria-busy", "true");
-        updateToolStatus(status, "Загружаем лимит…");
+        updateToolStatus(status, tr("Загружаем лимит…"));
         try {
             const budget = await requestTool(`/limits/${selected}`);
             if (!budget || request !== requestId || date.input.value !== selected) return;
@@ -341,7 +341,7 @@ function buildBudget(content) {
     form.addEventListener("submit", (event) => {
         event.preventDefault();
         if (date.input.value !== loadedMonth || save.disabled || saving) return;
-        void submitTool(save, status, "Сохраняем лимит…", async () => {
+        void submitTool(save, status, tr("Сохраняем лимит…"), async () => {
             saving = true;
             date.input.readOnly = true;
             load.disabled = true;
@@ -350,7 +350,7 @@ function buildBudget(content) {
                 if (!budget) return;
                 if (budget.month === month) summary.budget = budget;
                 applyBudget(budget);
-                updateToolStatus(status, "Лимит сохранён.");
+                updateToolStatus(status, tr("Лимит сохранён."));
             } finally {
                 saving = false;
                 date.input.readOnly = false;
@@ -359,7 +359,7 @@ function buildBudget(content) {
         });
     });
     form.append(date.field, load, totals, amount.field, save, status);
-    content.append(createElement("p", "dialog-description", "Просроченные платежи в прогноз лимита не входят."), form);
+    content.append(createElement("p", "dialog-description", tr("Просроченные платежи в прогноз лимита не входят.")), form);
     if (summary.budget) applyBudget(summary.budget);
     else void loadMonth();
 }
@@ -367,15 +367,15 @@ function buildBudget(content) {
 function buildCompare(content) {
     const { subscriptions, details } = toolsSnapshot;
     if (!subscriptions.length) {
-        content.append(createElement("p", "tool-empty", "Добавьте подписки, чтобы сравнить их."));
+        content.append(createElement("p", "tool-empty", tr("Добавьте подписки, чтобы сравнить их.")));
         return;
     }
     const choices = createElement("fieldset", "comparison-choices");
-    choices.append(createElement("legend", "", "Подписки для сравнения"));
+    choices.append(createElement("legend", "", tr("Подписки для сравнения")));
     const total = createElement("p", "tool-total");
     const amount = createElement("strong", "tool-money");
     amount.id = "compare-total";
-    total.append("Всего за месяц ", amount);
+    total.append(tr("Всего за месяц "), amount);
     const result = createElement("div", "comparison-result");
     result.id = "compare-result";
     const status = toolStatus();
@@ -384,22 +384,22 @@ function buildCompare(content) {
         const selected = subscriptions.filter(({ id }) => comparisonIds.has(id));
         amount.textContent = formatMinorUnits(selected.reduce((sum, item) => sum + minorUnits(item.monthly_cost), 0n));
         if (!selected.length) {
-            result.replaceChildren(createElement("p", "tool-empty", "Выберите подписки для сравнения."));
+            result.replaceChildren(createElement("p", "tool-empty", tr("Выберите подписки для сравнения.")));
         } else {
             result.replaceChildren(...selected.map((item) => {
                 const card = toolSection(item.name);
                 const usage = details.get(item.id);
                 card.append(
                     createElement("p", "tool-money", formatMoney(item.monthly_cost)),
-                    createElement("p", "", `Ближайший платёж ${formatDate(item.next_payment_date)}`),
-                    createElement("p", "", `Использований в этом месяце: ${usage?.usage_count ?? 0}`),
-                    createElement("p", "", usage?.cost_per_use != null ? `${formatMoney(usage.cost_per_use)} за использование` : "Пока без использований"),
+                    createElement("p", "", tr`Ближайший платёж ${formatDate(item.next_payment_date)}`),
+                    createElement("p", "", tr`Использований в этом месяце: ${usage?.usage_count ?? 0}`),
+                    createElement("p", "", usage?.cost_per_use != null ? tr`${formatMoney(usage.cost_per_use)} за использование` : tr("Пока без использований")),
                 );
-                if (item.personal_share != null) card.append(createElement("p", "", `Моя доля ${formatMoney(item.personal_share)}`));
+                if (item.personal_share != null) card.append(createElement("p", "", tr`Моя доля ${formatMoney(item.personal_share)}`));
                 return card;
             }));
         }
-        if (speak) updateToolStatus(status, `${subscriptionCount(selected.length)}. Всего за месяц ${amount.textContent}.`);
+        if (speak) updateToolStatus(status, tr`${subscriptionCount(selected.length)}. Всего за месяц ${amount.textContent}.`);
     }
     for (const subscription of subscriptions) {
         const label = createElement("label", "compare-option");
@@ -420,8 +420,8 @@ function buildCompare(content) {
 }
 
 function subscriptionDetailsButton(subscription) {
-    const button = toolButton(`subscription-details-${subscription.id}`, "Детали", "button button-secondary subscription-details-button");
-    button.setAttribute("aria-label", `Детали «${subscription.name}»`);
+    const button = toolButton(`subscription-details-${subscription.id}`, tr("Детали"), "button button-secondary subscription-details-button");
+    button.setAttribute("aria-label", tr`Детали «${subscription.name}»`);
     button.setAttribute("aria-haspopup", "dialog");
     button.addEventListener("click", () => openBalanceTool(button, subscription.name, (content) => buildSubscriptionDetails(content, subscription)));
     return button;
@@ -437,17 +437,17 @@ function buildSubscriptionDetails(content, subscription) {
 }
 
 function buildOverdue(subscription, info) {
-    const section = toolSection("Пропущенные периоды");
-    const count = createElement("p", "", `Открытых периодов: ${info.overdue_count}`);
+    const section = toolSection(tr("Пропущенные периоды"));
+    const count = createElement("p", "", tr`Открытых периодов: ${info.overdue_count}`);
     const forecast = nextMonthlyDate(subscription.next_payment_date, subscription.billing_day);
     const list = itemList("overdue-dates");
     const status = toolStatus();
-    const more = toolButton("overdue-load", "Показать даты");
+    const more = toolButton("overdue-load", tr("Показать даты"));
     let offset = 0;
-    const load = () => submitTool(more, status, "Загружаем даты…", async () => {
+    const load = () => submitTool(more, status, tr("Загружаем даты…"), async () => {
         const result = await requestTool(`/subscriptions/${subscription.id}/overdue?offset=${offset}&limit=12`);
         if (!result) return;
-        count.textContent = `Открытых периодов: ${result.count}`;
+        count.textContent = tr`Открытых периодов: ${result.count}`;
         offset = result.offset + result.dates.length;
         for (const date of result.dates) {
             const item = createElement("li", "", formatDate(date, tableDateFormat));
@@ -460,36 +460,36 @@ function buildOverdue(subscription, info) {
                 section.querySelector("h3").focus();
             }
         } else {
-            more.textContent = "Показать ещё";
+            more.textContent = tr("Показать ещё");
         }
-        updateToolStatus(status, result.count ? `Показано ${offset} из ${result.count}.` : "Открытых периодов нет.");
+        updateToolStatus(status, result.count ? tr`Показано ${offset} из ${result.count}.` : tr("Открытых периодов нет."));
     });
     more.addEventListener("click", load);
-    section.append(count, createElement("p", "", `Следующий срок после записи: ${forecast ? formatDate(forecast, tableDateFormat) : "за пределами календаря"}.`), list, more, status);
+    section.append(count, createElement("p", "", tr`Следующий срок после записи: ${forecast ? formatDate(forecast, tableDateFormat) : tr("за пределами календаря")}.`), list, more, status);
     void load();
     return section;
 }
 
 function buildUsage(subscription, info) {
-    const section = toolSection("Цена одного использования");
+    const section = toolSection(tr("Цена одного использования"));
     const form = createElement("form", "tool-form");
-    const count = toolField("usage-count", "Использований за месяц", "number", { inputmode: "numeric", min: "0", max: "2147483647", step: "1", required: "" });
+    const count = toolField("usage-count", tr("Использований за месяц"), "number", { inputmode: "numeric", min: "0", max: "2147483647", step: "1", required: "" });
     count.input.value = info.usage_count;
     const result = createElement("p", "tool-total");
     result.id = "usage-cost";
-    const save = toolButton("usage-save", "Сохранить использования", "button button-primary", "submit");
+    const save = toolButton("usage-save", tr("Сохранить использования"), "button button-primary", "submit");
     const status = toolStatus();
     function render() {
-        result.textContent = info.cost_per_use != null ? `${formatMoney(info.cost_per_use)} за использование` : "Пока без использований";
+        result.textContent = info.cost_per_use != null ? tr`${formatMoney(info.cost_per_use)} за использование` : tr("Пока без использований");
     }
     render();
     form.append(count.field, save, result, status);
     section.append(createElement("p", "dialog-description", formatDate(toolsSnapshot.summary.as_of, monthFormat)), form);
     form.addEventListener("submit", (event) => {
         event.preventDefault();
-        void submitTool(save, status, "Сохраняем число использований…", async () => {
+        void submitTool(save, status, tr("Сохраняем число использований…"), async () => {
             const countValue = count.input.valueAsNumber;
-            if (!Number.isSafeInteger(countValue) || countValue < 0) throw new ApiError("Укажите целое неотрицательное число.");
+            if (!Number.isSafeInteger(countValue) || countValue < 0) throw new ApiError(tr("Укажите целое неотрицательное число."));
             const response = await requestTool(`/subscriptions/${subscription.id}/usage`, {
                 method: "PUT", body: { count: countValue, month: toolsSnapshot.month },
             });
@@ -498,24 +498,24 @@ function buildUsage(subscription, info) {
             info.cost_per_use = response.cost_per_use;
             if (count.input.valueAsNumber === countValue) count.input.value = response.count;
             render();
-            updateToolStatus(status, "Использования сохранены.");
+            updateToolStatus(status, tr("Использования сохранены."));
         });
     });
     return section;
 }
 
 function buildRenewal(subscription, info) {
-    const section = toolSection("Решение перед продлением");
+    const section = toolSection(tr("Решение перед продлением"));
     const form = createElement("form", "tool-form");
     const status = toolStatus();
     const result = createElement("p", "tool-total");
     result.id = "renewal-status";
-    const date = toolField("renewal-date", "Дата новой проверки", "text");
+    const date = toolField("renewal-date", tr("Дата новой проверки"), "text");
     setupDateInput(date.input);
-    const note = toolField("renewal-note", "Заметка", "textarea", { maxlength: "500", rows: "2" });
+    const note = toolField("renewal-note", tr("Заметка"), "textarea", { maxlength: "500", rows: "2" });
     const actions = createElement("div", "tool-actions");
-    const keep = toolButton("renewal-keep", "Оставить");
-    const later = toolButton("renewal-later", "Проверить позже", "button button-primary", "submit");
+    const keep = toolButton("renewal-keep", tr("Оставить"));
+    const later = toolButton("renewal-later", tr("Проверить позже"), "button button-primary", "submit");
     const tomorrow = new Date(`${toolsSnapshot.summary.as_of}T00:00:00Z`);
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     const min = tomorrow.toISOString().split("T")[0];
@@ -525,24 +525,24 @@ function buildRenewal(subscription, info) {
     if (presentation) {
         note.field.hidden = true;
         form.hidden = true;
-        section.append(createElement("p", "tool-empty", "Для изменения решения выключите режим показа."));
+        section.append(createElement("p", "tool-empty", tr("Для изменения решения выключите режим показа.")));
     }
     function render() {
         const choice = info.renewal;
-        const decided = choice ? ` · Решение от ${formatDate(choice.decided_on, tableDateFormat)}` : "";
-        if (choice?.decision === "later") result.textContent = `Проверить ${formatDate(choice.review_on)}${decided}`;
-        else if (choice?.decision === "keep") result.textContent = `Оставить на этот период${decided}`;
-        else if (info.review_due_on) result.textContent = `Проверить ${formatDate(info.review_due_on)}`;
-        else result.textContent = "Срок проверки можно включить при редактировании подписки.";
+        const decided = choice ? tr` · Решение от ${formatDate(choice.decided_on, tableDateFormat)}` : "";
+        if (choice?.decision === "later") result.textContent = tr`Проверить ${formatDate(choice.review_on)}${decided}`;
+        else if (choice?.decision === "keep") result.textContent = tr`Оставить на этот период${decided}`;
+        else if (info.review_due_on) result.textContent = tr`Проверить ${formatDate(info.review_due_on)}`;
+        else result.textContent = tr("Срок проверки можно включить при редактировании подписки.");
     }
     async function save(decision, button) {
         if (keep.getAttribute("aria-disabled") === "true" || later.getAttribute("aria-disabled") === "true") return;
         if (decision === "later" && (!isoDate(date.input.value) || isoDate(date.input.value) <= toolsSnapshot.summary.as_of)) {
-            updateToolStatus(status, "Выберите дату после сегодняшнего дня.", true);
+            updateToolStatus(status, tr("Выберите дату после сегодняшнего дня."), true);
             date.input.focus();
             return;
         }
-        await submitTool(button, status, "Сохраняем решение…", async () => {
+        await submitTool(button, status, tr("Сохраняем решение…"), async () => {
             const response = await requestTool(`/subscriptions/${subscription.id}/renewal`, {
                 method: "PUT",
                 body: {
@@ -556,7 +556,7 @@ function buildRenewal(subscription, info) {
             info.renewal = response;
             if (decision === "keep") date.input.value = "";
             render();
-            updateToolStatus(status, "Решение сохранено.");
+            updateToolStatus(status, tr("Решение сохранено."));
         });
     }
     keep.addEventListener("click", () => save("keep", keep));
@@ -567,17 +567,17 @@ function buildRenewal(subscription, info) {
     actions.append(keep, later);
     form.append(date.field, note.field, actions, status);
     render();
-    section.append(createElement("p", "dialog-description", `Плановая дата ${formatDate(subscription.next_payment_date)}`), result, form);
+    section.append(createElement("p", "dialog-description", tr`Плановая дата ${formatDate(subscription.next_payment_date)}`), result, form);
     return section;
 }
 
 function buildPriceHistory(subscription) {
-    const section = toolSection("История цен");
+    const section = toolSection(tr("История цен"));
     section.id = "price-history";
     const payments = toolsSnapshot.payments.filter((item) => item.subscription_id === subscription.id)
         .sort((first, second) => first.scheduled_for.localeCompare(second.scheduled_for));
     if (payments.length < 2) {
-        section.append(createElement("p", "tool-empty", payments.length ? "Изменение цены появится после следующей квитанции." : "История цен появится после записи платежей."));
+        section.append(createElement("p", "tool-empty", payments.length ? tr("Изменение цены появится после следующей квитанции.") : tr("История цен появится после записи платежей.")));
         return section;
     }
     const list = itemList("price-history-list");
@@ -589,24 +589,24 @@ function buildPriceHistory(subscription) {
         const change = (amount) => `${amount > 0n ? "+" : ""}${formatMinorUnits(amount)}`;
         const range = `${formatMoney(previous.amount)} → ${formatMoney(current.amount)}`;
         list.append(itemRow(formatDate(current.scheduled_for, tableDateFormat), range,
-            `${change(difference)} в месяц, ${change(difference * 12n)} за 12 платежей.`));
+            tr`${change(difference)} в месяц, ${change(difference * 12n)} за 12 платежей.`));
     }
-    section.append(list.childElementCount ? list : createElement("p", "tool-empty", "В квитанциях цена пока не менялась."));
+    section.append(list.childElementCount ? list : createElement("p", "tool-empty", tr("В квитанциях цена пока не менялась.")));
     return section;
 }
 
 function installBalanceTools() {
     const actions = [
-        ["paid-breakdown-toggle", "Оплачено за месяц", (content) => buildBreakdown(content, "paid")],
-        ["upcoming-breakdown-toggle", "Предстоит до конца месяца", (content) => buildBreakdown(content, "upcoming")],
-        ["calendar-toggle", "Календарь нагрузки", buildCalendar],
-        ["budget-toggle", "Лимит на подписки", buildBudget],
-        ["compare-toggle", "Сравнение подписок", buildCompare],
-        ["rewind-toggle", "Перемотка месяца", buildRewind],
-        ["reconcile-toggle", "Сверка квитанций", buildReconcile],
-        ["archive-toggle", "Архив подписок", buildArchive],
-        ["move-toggle", "Смена карты", buildMove],
-        ["batch-toggle", "Запись нескольких оплат", buildBatch],
+        ["paid-breakdown-toggle", tr("Оплачено за месяц"), (content) => buildBreakdown(content, "paid")],
+        ["upcoming-breakdown-toggle", tr("Предстоит до конца месяца"), (content) => buildBreakdown(content, "upcoming")],
+        ["calendar-toggle", tr("Календарь нагрузки"), buildCalendar],
+        ["budget-toggle", tr("Лимит на подписки"), buildBudget],
+        ["compare-toggle", tr("Сравнение подписок"), buildCompare],
+        ["rewind-toggle", tr("Перемотка месяца"), buildRewind],
+        ["reconcile-toggle", tr("Сверка квитанций"), buildReconcile],
+        ["archive-toggle", tr("Архив подписок"), buildArchive],
+        ["move-toggle", tr("Смена карты"), buildMove],
+        ["batch-toggle", tr("Запись нескольких оплат"), buildBatch],
     ];
     for (const [id, title, render] of actions) {
         const button = byId(id);
