@@ -928,3 +928,17 @@ button[aria-busy="true"] { cursor: wait; }
         background: transparent;
     }
 }
+
+.landing { max-inline-size: 1000px; margin-inline: auto; padding: max(24px, env(safe-area-inset-top)) var(--gutter) 48px; }
+.landing-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.landing-hero { display: grid; justify-items: center; gap: 20px; margin-block: 56px 32px; text-align: center; }
+.landing-hero h1 { max-inline-size: 18ch; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; }
+.landing-hero p { max-inline-size: 56ch; color: var(--muted); line-height: 1.55; }
+.landing-hero img { inline-size: 100%; block-size: auto; margin-block-start: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+.landing-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.landing-features li { padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.landing-features h2 { margin-block-end: 8px; font-size: 1.05rem; }
+.landing-features p { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.date-row { display: flex; gap: 8px; }
+.date-row .date-picker { position: absolute; inline-size: 1px; min-block-size: 1px; block-size: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.date-row .button { flex: none; white-space: nowrap; }
