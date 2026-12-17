@@ -885,7 +885,7 @@ function subscriptionBody() {
         return null;
     }
     if (Number(cost) > 10000000) {
-        showFormError(dialogForm, "Месячная стоимость не может быть больше 10 000 000 ₸.", costInput);
+        showFormError(dialogForm, tr("Месячная стоимость не может быть больше 10 000 000 ₸."), costInput);
         return null;
     }
     const body = { name, category, monthly_cost: normalizeAmount(cost), next_payment_date: isoDate(dateInput.value) };
