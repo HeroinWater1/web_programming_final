@@ -8,21 +8,21 @@ const sourceInput = document.getElementById("subscription-source");
 const trialInput = document.getElementById("subscription-trial");
 
 function neutralName(id) {
-    return `Подписка №${id}`;
+    return tr`Подписка №${id}`;
 }
 
 // Mask before building rows, dialogs, links and accessible names.
 function visibleSubscription(item) {
     if (!presentation) return item;
     return {
-        ...item, name: neutralName(item.id), category: "Категория скрыта",
+        ...item, name: neutralName(item.id), category: tr("Категория скрыта"),
         brand_key: null, brand_mode: "none", payment_source: null,
     };
 }
 
 function visiblePayment(item) {
     if (!presentation) return item;
-    return { ...item, subscription_name: neutralName(item.subscription_id), category: "Категория скрыта", brand_key: null };
+    return { ...item, subscription_name: neutralName(item.subscription_id), category: tr("Категория скрыта"), brand_key: null };
 }
 
 function visibleSummary(summary) {
@@ -39,7 +39,7 @@ function visibleSummary(summary) {
 
 function showIdentity() {
     const email = byId("account-email");
-    email.textContent = presentation ? "Личный кабинет" : session.email;
+    email.textContent = presentation ? tr("Личный кабинет") : session.email;
     if (presentation) email.removeAttribute("title");
     else email.title = session.email;
     byId("account-avatar").textContent = presentation ? "•" : session.email.slice(0, 1).toUpperCase();
@@ -50,7 +50,7 @@ function setPresentation(active) {
     byId("presentation-toggle").setAttribute("aria-pressed", String(active));
     byId("balance-dialog-title").textContent = "";
     byId("brand-preview").replaceChildren();
-    brandPicker.replaceChildren(new Option("По названию", "auto"), new Option("Без логотипа", "none"));
+    brandPicker.replaceChildren(new Option(tr("По названию"), "auto"), new Option(tr("Без логотипа"), "none"));
     if (!active) for (const brand of brands) brandPicker.add(new Option(brand.name, brand.key));
     if (!session) return;
     showIdentity();
@@ -92,8 +92,8 @@ function previewBrand() {
         ? [item.name, ...item.aliases].some((alias) => normalize(alias) === name)
         : item.key === brandPicker.value);
     if (brand) preview.append(brandMark(brand.key), brand.name);
-    else if (!brands.length) preview.textContent = "Справочник временно недоступен.";
-    else if (name) preview.textContent = "Нейтральный значок";
+    else if (!brands.length) preview.textContent = tr("Справочник временно недоступен.");
+    else if (name) preview.textContent = tr("Нейтральный значок");
 }
 
 function configureExtras(subscription) {
@@ -123,9 +123,9 @@ function appendExtraValues(body) {
 
 function trialInfo(subscription, today) {
     const days = (Date.parse(subscription.next_payment_date) - Date.parse(today)) / 86400000;
-    const unit = { one: "день", few: "дня" }[pluralRules.select(days)] || "дней";
-    const when = days < 0 ? "срок прошёл" : days ? `через ${days} ${unit}` : "сегодня";
-    const label = createElement("span", "trial-info", `Первая оплата ${when} · ${formatDate(subscription.next_payment_date, tableDateFormat)} · ${formatMoney(subscription.monthly_cost)}`);
+    const unit = { one: tr("день"), few: tr("дня") }[pluralRules.select(days)] || tr("дней");
+    const when = days < 0 ? tr("срок прошёл") : days ? tr`через ${days} ${unit}` : tr("сегодня");
+    const label = createElement("span", "trial-info", tr`Первая оплата ${when} · ${formatDate(subscription.next_payment_date, tableDateFormat)} · ${formatMoney(subscription.monthly_cost)}`);
     label.id = `trial-${subscription.id}`;
     return label;
 }
@@ -139,7 +139,7 @@ async function installPresentation() {
         announce("dialog-announcement");
         paymentOutcome = null;
         setPresentation(!presentation);
-        announce("app-announcement", presentation ? "Режим показа включён." : "Режим показа выключен.");
+        announce("app-announcement", presentation ? tr("Режим показа включён.") : tr("Режим показа выключен."));
     });
     try {
         const response = await fetch("/brands/catalog.json");

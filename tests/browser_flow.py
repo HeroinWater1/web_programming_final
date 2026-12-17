@@ -161,6 +161,7 @@ def sign_in(page, account):
 
 
 def register_and_sign_in(page, url, account):
+    page.context.add_init_script("localStorage.setItem('balance.language', 'ru')")
     page.goto(url)
     page.get_by_role("button", name="Зарегистрироваться").click()
     page.get_by_label("Электронная почта").fill(account["email"])
@@ -993,3 +994,19 @@ def test_subscription_lifecycle_across_browser_sessions_and_restart(browser, ser
         expect(page.locator("#auth-status")).to_contain_text("Вы вышли из аккаунта")
         page.reload()
         expect(page.locator("#landing-view")).to_be_visible()
+
+
+
+def test_language_switch_persists(browser, scenario_server):
+    with browser.new_context(viewport={"width": 375, "height": 800}) as context:
+        page = context.new_page()
+        page.goto(scenario_server.url)
+        title = page.locator("#landing-login")
+        expect(title).to_have_text("Sign in")
+        page.get_by_role("button", name="RU", exact=True).click()
+        expect(title).to_have_text("Войти")
+        page.reload()
+        expect(page.locator("html")).to_have_attribute("lang", "ru")
+        page.get_by_role("button", name="EN", exact=True).click()
+        expect(title).to_have_text("Sign in")
+        expect(page.locator("html")).to_have_attribute("lang", "en")

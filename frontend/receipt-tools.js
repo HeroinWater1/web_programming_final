@@ -3,14 +3,14 @@
 // Keep fractions until the last step, even for the total of many receipts.
 function workTime(amount, rate) {
     const minutes = (amount * 60n + rate / 2n) / rate;
-    if (amount && !minutes) return "меньше минуты";
-    if (minutes < 60n) return `${minutes} мин`;
-    return `${minutes / 60n} ч` + (minutes % 60n ? ` ${minutes % 60n} мин` : "");
+    if (amount && !minutes) return tr("меньше минуты");
+    if (minutes < 60n) return tr`${minutes} мин`;
+    return tr`${minutes / 60n} ч` + (minutes % 60n ? tr` ${minutes % 60n} мин` : "");
 }
 
 function toggleHours(open) {
     byId("hours-toggle").setAttribute("aria-expanded", String(open));
-    byId("hours-toggle").textContent = open ? "Скрыть часы" : "Показать в часах";
+    byId("hours-toggle").textContent = open ? tr("Скрыть часы") : tr("Показать в часах");
     byId("hours-result").hidden = !open;
 }
 
@@ -27,7 +27,7 @@ function showHours(speak = false) {
     const value = input.value.replace(/\s/g, "");
     const rate = /^\d{1,10}([,.]\d{1,2})?$/.test(value) ? minorUnits(value) : 0n;
     if (!rate) {
-        setNotice("rate-error", "Введите ставку больше нуля, например 1 840,50.");
+        setNotice("rate-error", tr("Введите ставку больше нуля, например 1 840,50."));
         input.setAttribute("aria-invalid", "true");
         toggleHours(false);
         if (speak) input.focus();
@@ -35,7 +35,7 @@ function showHours(speak = false) {
     }
     const rows = [...toolsSnapshot.paid].sort((a, b) => Number(minorUnits(b.amount) - minorUnits(a.amount)));
     const total = rows.reduce((sum, row) => sum + minorUnits(row.amount), 0n);
-    const title = total ? workTime(total, rate) + " работы" : "В этом месяце ещё нет оплат.";
+    const title = total ? workTime(total, rate) + tr(" работы") : tr("В этом месяце ещё нет оплат.");
     byId("hours-total").textContent = title;
     const bar = byId("hours-bar");
     const list = byId("hours-list");
@@ -73,7 +73,7 @@ function installHours() {
 function buildRewind(content) {
     const { month, paid, summary } = toolsSnapshot;
     const last = Number(summary.as_of.slice(-2));
-    const day = toolField("rewind-day", "Оплаты с начала месяца по выбранный день", "range", { min: 1, max: last, value: last });
+    const day = toolField("rewind-day", tr("Оплаты с начала месяца по выбранный день"), "range", { min: 1, max: last, value: last });
     const date = createElement("time");
     const total = createElement("output", "tool-total");
     total.id = "rewind-total";
@@ -85,7 +85,7 @@ function buildRewind(content) {
         const rows = paid.filter((row) => row.paid_on <= date.dateTime);
         total.textContent = formatMinorUnits(rows.reduce((sum, row) => sum + minorUnits(row.amount), 0n));
         list.replaceChildren(...rows.map((row) => itemRow(row.subscription_name, formatMoney(row.amount), formatDate(row.paid_on))));
-        if (!rows.length) list.append(createElement("li", "tool-empty", "К этому дню оплат ещё нет."));
+        if (!rows.length) list.append(createElement("li", "tool-empty", tr("К этому дню оплат ещё нет.")));
     };
     day.input.addEventListener("input", render);
     content.append(day.field, date, total, list);
@@ -102,10 +102,10 @@ function receiptKey(line) {
 
 function buildReconcile(content) {
     const form = createElement("form", "tool-form");
-    const lines = toolField("reconcile-text", "Дата оплаты и сумма в каждой строке", "textarea", {
+    const lines = toolField("reconcile-text", tr("Дата оплаты и сумма в каждой строке"), "textarea", {
         rows: 5, maxlength: 30000, required: "", placeholder: "12.12.2026 2 190,00\n2026-12-12 1490…",
     });
-    const submit = toolButton("reconcile-submit", "Сверить", "button button-primary", "submit");
+    const submit = toolButton("reconcile-submit", tr("Сверить"), "button button-primary", "submit");
     const results = itemList("reconcile-results");
     const status = toolStatus();
     const selected = new Map();
@@ -124,17 +124,17 @@ function buildReconcile(content) {
             const key = receiptKey(line);
             const options = (groups.get(key) || []).filter(({ id }) => selected.get(index) === id || !used.has(id));
             const row = createElement("li", "reconcile-row");
-            row.append(createElement("span", "tool-list-info", key ? line : `Строка ${index + 1} · Проверьте дату и сумму`));
-            const label = (item) => `${item.subscription_name} · срок ${formatDate(item.scheduled_for, tableDateFormat)} · №${item.id}`;
+            row.append(createElement("span", "tool-list-info", key ? line : tr`Строка ${index + 1} · Проверьте дату и сумму`));
+            const label = (item) => tr`${item.subscription_name} · срок ${formatDate(item.scheduled_for, tableDateFormat)} · №${item.id}`;
             const payment = selected.has(index) ? options.find(({ id }) => id === selected.get(index)) : options.length === 1 && options[0];
             if (payment) {
                 used.add(payment.id);
                 matched++;
-                row.append(createElement("strong", "", "Найдена квитанция"), label(payment));
+                row.append(createElement("strong", "", tr("Найдена квитанция")), label(payment));
             } else if (!options.length) {
-                row.append(createElement("strong", "", "Нет совпадения"));
+                row.append(createElement("strong", "", tr("Нет совпадения")));
             } else {
-                row.append(createElement("strong", "", "Выберите квитанцию"));
+                row.append(createElement("strong", "", tr("Выберите квитанцию")));
                 for (const option of options) {
                     const button = toolButton("", label(option));
                     button.addEventListener("click", () => {
@@ -149,7 +149,7 @@ function buildReconcile(content) {
             }
             results.append(row);
         });
-        updateToolStatus(status, rows.length ? `Сопоставлено ${matched} из ${rows.length}. Повторная сверка сбросит выбор.` : "Введите хотя бы одну строку.", !rows.length);
+        updateToolStatus(status, rows.length ? tr`Сопоставлено ${matched} из ${rows.length}. Повторная сверка сбросит выбор.` : tr("Введите хотя бы одну строку."), !rows.length);
     }
     form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -161,5 +161,5 @@ function buildReconcile(content) {
         updateToolStatus(status);
     });
     form.append(lines.field, submit, status);
-    content.append(createElement("p", "dialog-description", "Сверка не изменяет историю. Используйте только дату и сумму, без реквизитов карты."), form, results);
+    content.append(createElement("p", "dialog-description", tr("Сверка не изменяет историю. Используйте только дату и сумму, без реквизитов карты.")), form, results);
 }

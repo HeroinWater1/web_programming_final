@@ -34,20 +34,20 @@ updates?.addEventListener("message", () => {
     else void loadDashboard({ announceProgress: false });
 });
 
-const dayFormat = new Intl.DateTimeFormat("ru-RU", {
+const dayFormat = new Intl.DateTimeFormat(uiLocale, {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
 });
-const tableDateFormat = new Intl.DateTimeFormat("ru-RU", {
+const tableDateFormat = new Intl.DateTimeFormat(uiLocale, {
     day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
 });
-const receiptDateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
-const monthFormat = new Intl.DateTimeFormat("ru-RU", {
+const receiptDateFormat = new Intl.DateTimeFormat(uiLocale, { day: "numeric", month: "short", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat(uiLocale, {
     month: "long", year: "numeric", timeZone: "UTC",
 });
 const currencyOptions = { style: "currency", currency: "KZT", currencyDisplay: "narrowSymbol", useGrouping: "always" };
-const wholeTenge = new Intl.NumberFormat("ru-RU", { ...currencyOptions, maximumFractionDigits: 0 });
-const fractionalTenge = new Intl.NumberFormat("ru-RU", { ...currencyOptions, minimumFractionDigits: 2 });
-const pluralRules = new Intl.PluralRules("ru-RU");
+const wholeTenge = new Intl.NumberFormat(uiLocale, { ...currencyOptions, maximumFractionDigits: 0 });
+const fractionalTenge = new Intl.NumberFormat(uiLocale, { ...currencyOptions, minimumFractionDigits: 2 });
+const pluralRules = new Intl.PluralRules(uiLocale);
 
 class ApiError extends Error {
     constructor(message, status = 0, field = null) {
@@ -58,27 +58,27 @@ class ApiError extends Error {
 }
 
 const fieldNames = {
-    email: "Электронная почта",
-    password: "Пароль",
-    name: "Название",
-    category: "Категория",
-    monthly_cost: "Месячная стоимость",
-    next_payment_date: "Дата ближайшего платежа",
-    scheduled_for: "Плановая дата",
-    personal_share: "Моя доля",
-    review_days: "Дни до проверки продления",
-    payment_source: "Карта для оплаты",
-    brand_mode: "Логотип",
+    email: tr("Электронная почта"),
+    password: tr("Пароль"),
+    name: tr("Название"),
+    category: tr("Категория"),
+    monthly_cost: tr("Месячная стоимость"),
+    next_payment_date: tr("Дата ближайшего платежа"),
+    scheduled_for: tr("Плановая дата"),
+    personal_share: tr("Моя доля"),
+    review_days: tr("Дни до проверки продления"),
+    payment_source: tr("Карта для оплаты"),
+    brand_mode: tr("Логотип"),
 };
 
 function errorMessage(detail, status) {
-    if (status >= 500) return "Сервис временно недоступен. Попробуйте ещё раз.";
-    if (typeof detail === "string" && detail) return detail;
+    if (status >= 500) return tr("Сервис временно недоступен. Попробуйте ещё раз.");
+    if (typeof detail === "string" && detail) return tr(detail);
     if (Array.isArray(detail)) {
         const names = new Set(detail.map((issue) => fieldNames[issue.loc?.at(-1)]).filter(Boolean));
-        return names.size ? `Проверьте поля «${[...names].join("», «")}».` : "Проверьте введённые данные.";
+        return names.size ? tr`Проверьте поля «${[...names].join(english ? "”, “" : "», «")}».` : tr("Проверьте введённые данные.");
     }
-    return "Не удалось выполнить запрос. Попробуйте ещё раз.";
+    return tr("Не удалось выполнить запрос. Попробуйте ещё раз.");
 }
 
 async function api(path, { method = "GET", body, account, signal, balanceDetails = false } = {}) {
@@ -91,7 +91,7 @@ async function api(path, { method = "GET", body, account, signal, balanceDetails
     try {
         response = await fetch(`/api${path}`, { method, headers, body: JSON.stringify(body), cache: "no-store", signal });
     } catch {
-        throw new ApiError("Нет связи с сервером. Попробуйте ещё раз.");
+        throw new ApiError(tr("Нет связи с сервером. Попробуйте ещё раз."));
     }
 
     if (response.ok && method !== "GET" && account) updates?.postMessage("refresh");
@@ -102,7 +102,7 @@ async function api(path, { method = "GET", body, account, signal, balanceDetails
         const field = Array.isArray(detail) ? detail[0]?.loc?.at(-1) : null;
         throw new ApiError(errorMessage(detail, response.status), response.status, field);
     }
-    if (data === null) throw new ApiError("Сервер вернул неожиданный ответ. Попробуйте ещё раз.");
+    if (data === null) throw new ApiError(tr("Сервер вернул неожиданный ответ. Попробуйте ещё раз."));
     return { data, status: response.status };
 }
 
@@ -155,12 +155,12 @@ function showFormError(form, message, field) {
 }
 
 const inputHints = {
-    email: "Введите адрес в формате name@example.com.",
-    password: "Для регистрации нужен пароль от 8 до 128 символов.",
-    monthly_cost: "Введите сумму в тенге, например 1490,50.",
-    next_payment_date: "Введите дату ближайшего платежа в формате дд.мм.гггг.",
-    personal_share: "Введите долю в тенге с точностью до двух знаков после запятой.",
-    review_days: "Укажите целое число от 1 до 365.",
+    email: tr("Введите адрес в формате name@example.com."),
+    password: tr("Для регистрации нужен пароль от 8 до 128 символов."),
+    monthly_cost: tr("Введите сумму в тенге, например 1490,50."),
+    next_payment_date: tr("Введите дату ближайшего платежа в формате дд.мм.гггг."),
+    personal_share: tr("Введите долю в тенге с точностью до двух знаков после запятой."),
+    review_days: tr("Укажите целое число от 1 до 365."),
 };
 
 for (const form of [authForm, dialogForm]) {
@@ -172,9 +172,9 @@ for (const form of [authForm, dialogForm]) {
         if (optionalFields.contains(field)) showSubscriptionOptions(true);
         clearFormError(form);
         const message = field.validity.valueMissing
-            ? `Заполните поле «${fieldNames[field.name]}».`
+            ? tr`Заполните поле «${fieldNames[field.name]}».`
             : inputHints[field.name];
-        showFormError(form, message || "Проверьте значение поля.", field);
+        showFormError(form, message || tr("Проверьте значение поля."), field);
     }, true);
     form.addEventListener("input", (event) => {
         const invalidField = form.querySelector('[aria-invalid="true"]');
@@ -223,10 +223,10 @@ function setAuthMode(mode) {
     clearFormError(authForm);
     authMode = mode;
     const registering = mode === "register";
-    byId("auth-title").textContent = registering ? "Создать аккаунт" : "Вход в аккаунт";
-    byId("auth-question").textContent = registering ? "Уже есть аккаунт?" : "Нет аккаунта?";
-    byId("switch-auth").textContent = registering ? "Войти" : "Зарегистрироваться";
-    byId("sign-in").textContent = registering ? "Создать аккаунт" : "Войти";
+    byId("auth-title").textContent = registering ? tr("Создать аккаунт") : tr("Вход в аккаунт");
+    byId("auth-question").textContent = registering ? tr("Уже есть аккаунт?") : tr("Нет аккаунта?");
+    byId("switch-auth").textContent = registering ? tr("Войти") : tr("Зарегистрироваться");
+    byId("sign-in").textContent = registering ? tr("Создать аккаунт") : tr("Войти");
     byId("password-hint").hidden = !registering;
     passwordInput.autocomplete = registering ? "new-password" : "current-password";
     if (registering) {
@@ -246,8 +246,8 @@ function setAuthBusy(busy) {
         control.disabled = busy;
     }
     byId("sign-in").textContent = busy
-        ? (authMode === "register" ? "Создаём аккаунт…" : "Входим…")
-        : (authMode === "register" ? "Создать аккаунт" : "Войти");
+        ? (authMode === "register" ? tr("Создаём аккаунт…") : tr("Входим…"))
+        : (authMode === "register" ? tr("Создать аккаунт") : tr("Войти"));
 }
 
 function clearDashboard() {
@@ -378,7 +378,7 @@ function nameCell(name, category, brand, source) {
     const mark = brandMark(brand);
     const details = createElement("span", "record-details");
     details.append(createElement("span", "record-name", name), createElement("span", "record-category", category));
-    if (source) details.append(createElement("span", "record-category", `Карта · ${source}`));
+    if (source) details.append(createElement("span", "record-category", tr`Карта · ${source}`));
     identity.append(mark, details);
     cell.append(identity);
     return cell;
@@ -405,24 +405,24 @@ function makeSubscriptionRow(subscription, today) {
     row.setAttribute("role", "row");
     row.id = `subscription-row-${subscription.id}`;
     row.tabIndex = -1;
-    const dateCell = makeCell("date-cell", "Дата платежа");
+    const dateCell = makeCell("date-cell", tr("Дата платежа"));
     dateCell.append(makeDate(subscription.next_payment_date));
     if (subscription.is_trial) dateCell.append(trialInfo(subscription, today));
     if (subscription.next_payment_date < today) {
-        dateCell.append(createElement("span", "overdue", "Просрочено"));
+        dateCell.append(createElement("span", "overdue", tr("Просрочено")));
     }
     const detail = toolsSnapshot.details.get(subscription.id);
     const review = detail?.renewal?.decision === "later" ? detail.renewal.review_on : detail?.review_due_on;
     if (review && detail?.renewal?.decision !== "keep") {
-        dateCell.append(createElement("span", "review-hint", `Проверить ${formatDate(review, receiptDateFormat)}`));
+        dateCell.append(createElement("span", "review-hint", tr`Проверить ${formatDate(review, receiptDateFormat)}`));
     }
-    const costCell = makeCell("cost-cell num-col", "Сумма");
+    const costCell = makeCell("cost-cell num-col", tr("Сумма"));
     costCell.append(createElement("span", "row-amount", formatMoney(subscription.monthly_cost)));
     const actions = createElement("div", "row-actions");
     actions.append(
-        actionButton("pay", subscription, "Записать платёж"),
-        actionButton("edit", subscription, "Редактировать", "icon-edit"),
-        actionButton("delete", subscription, "Удалить", "icon-delete"),
+        actionButton("pay", subscription, tr("Записать платёж")),
+        actionButton("edit", subscription, tr("Редактировать"), "icon-edit"),
+        actionButton("delete", subscription, tr("Удалить"), "icon-delete"),
         subscriptionDetailsButton(subscription),
     );
     const actionCell = makeCell("actions-cell");
@@ -436,14 +436,14 @@ function makePaymentRow(payment) {
     row.setAttribute("role", "row");
     row.id = `payment-${payment.id}`;
     row.tabIndex = -1;
-    const paidDate = makeCell("date-cell", "Дата оплаты");
+    const paidDate = makeCell("date-cell", tr("Дата оплаты"));
     paidDate.append(makeDate(payment.paid_on));
-    const plannedDate = makeCell("date-cell", "Плановая дата");
+    const plannedDate = makeCell("date-cell", tr("Плановая дата"));
     plannedDate.append(makeDate(payment.scheduled_for));
-    const cost = makeCell("cost-cell num-col", "Сумма");
+    const cost = makeCell("cost-cell num-col", tr("Сумма"));
     cost.append(createElement("span", "row-amount", formatMoney(payment.amount)));
     if (payment.voided_on) {
-        cost.append(createElement("span", "void-status", `Аннулировано ${formatDate(payment.voided_on, tableDateFormat)}`));
+        cost.append(createElement("span", "void-status", tr`Аннулировано ${formatDate(payment.voided_on, tableDateFormat)}`));
     } else if (toolsSnapshot.voidable.has(payment.id)) {
         cost.append(voidButton(payment));
     }
@@ -453,7 +453,7 @@ function makePaymentRow(payment) {
 
 function renderSummary(summary) {
     const month = formatDate(summary.as_of, monthFormat);
-    byId("today-label").textContent = `Сегодня, ${formatDate(summary.as_of)}`;
+    byId("today-label").textContent = tr`Сегодня, ${formatDate(summary.as_of)}`;
     byId("today-label").hidden = false;
     byId("summary-month").textContent = month[0].toUpperCase() + month.slice(1);
     byId("paid-total").textContent = formatMoney(summary.paid_this_month);
@@ -470,7 +470,7 @@ function receiptRow(subscription, total, inMonth) {
     checkbox.id = `scenario-subscription-${subscription.id}`;
     checkbox.checked = scenario.excluded.has(subscription.id);
     checkbox.hidden = !scenario.open;
-    checkbox.setAttribute("aria-label", `Исключить «${subscription.name}» из сценария`);
+    checkbox.setAttribute("aria-label", tr`Исключить «${subscription.name}» из сценария`);
     const name = createElement("span", "receipt-row-name", subscription.name);
     const date = createElement("time", "receipt-row-date", formatDate(subscription.next_payment_date, receiptDateFormat));
     date.dateTime = subscription.next_payment_date;
@@ -480,8 +480,8 @@ function receiptRow(subscription, total, inMonth) {
     label.append(checkbox, identity, amount);
     row.append(label);
     if (subscription.personal_share != null) {
-        amount.prepend(createElement("span", "receipt-row-amount-label", "Общий платёж"));
-        row.append(createElement("p", "receipt-row-share", `Моя доля ${formatMoney(subscription.personal_share)}`));
+        amount.prepend(createElement("span", "receipt-row-amount-label", tr("Общий платёж")));
+        row.append(createElement("p", "receipt-row-share", tr`Моя доля ${formatMoney(subscription.personal_share)}`));
     }
     if (inMonth && total > 0n) {
         const bar = createElement("span", "receipt-share-bar");
@@ -520,7 +520,7 @@ function updateScenario(speak = false) {
     byId("scenario-results").hidden = !scenario.open;
     byId("scenario-other").hidden = !scenario.open || !byId("scenario-other-list").childElementCount;
     byId("scenario-toggle").setAttribute("aria-expanded", String(scenario.open));
-    byId("scenario-toggle").textContent = scenario.open ? "Закрыть сценарий" : "Что, если?";
+    byId("scenario-toggle").textContent = scenario.open ? tr("Закрыть сценарий") : tr("Что, если?");
     byId("scenario-prompt").hidden = !scenario.open || !scenario.subscriptions.length;
     for (const checkbox of document.querySelectorAll(".scenario-switch")) checkbox.hidden = !scenario.open;
     const forecast = scenario.upcoming.reduce((sum, row) => sum + minorUnits(row.monthly_cost), 0n);
@@ -533,8 +533,8 @@ function updateScenario(speak = false) {
     const fragments = byId("scenario-savings-entries");
     fragments.hidden = !cut.length;
     fragments.replaceChildren(...cut.slice(0, 2).map((item) => createElement("li", "", `${item.name} ${formatMoney(item.monthly_cost)}`)));
-    if (cut.length > 2) fragments.append(createElement("li", "", `Ещё ${cut.length - 2}`));
-    if (speak) announce("app-announcement", `Новый прогноз ${formatMinorUnits(forecast - savings)}. Экономия ${formatMinorUnits(savings)}.`);
+    if (cut.length > 2) fragments.append(createElement("li", "", tr`Ещё ${cut.length - 2}`));
+    if (speak) announce("app-announcement", tr`Новый прогноз ${formatMinorUnits(forecast - savings)}. Экономия ${formatMinorUnits(savings)}.`);
 }
 
 function resetScenario({ speak = false } = {}) {
@@ -595,7 +595,7 @@ byId("scenario-toggle").addEventListener("click", () => {
 byId("scenario-reset").addEventListener("click", () => resetScenario({ speak: true }));
 
 function subscriptionCount(quantity) {
-    const noun = { one: "подписка", few: "подписки", many: "подписок" }[pluralRules.select(quantity)];
+    const noun = { one: tr("подписка"), few: tr("подписки"), many: tr("подписок"), other: "subscriptions" }[pluralRules.select(quantity)];
     return `${quantity} ${noun}`;
 }
 
@@ -604,7 +604,7 @@ function renderSchedule(subscriptions, today) {
     const next = subscriptions[overdue.length];
     const date = byId("next-payment-date");
     byId("next-payment").hidden = !next;
-    setNotice("next-payment-empty", next ? "" : overdue.length ? "Нет платежей со сроком сегодня или позже." : "Ближайшие платежи появятся после добавления подписки.");
+    setNotice("next-payment-empty", next ? "" : overdue.length ? tr("Нет платежей со сроком сегодня или позже.") : tr("Ближайшие платежи появятся после добавления подписки."));
     byId("next-payment-name").textContent = next?.name || "";
     if (next) byId("next-payment-name").prepend(brandMark(next.brand_key));
     byId("next-payment-amount").textContent = next ? formatMoney(next.monthly_cost) : "";
@@ -612,7 +612,7 @@ function renderSchedule(subscriptions, today) {
     if (next) date.dateTime = next.next_payment_date;
     else date.removeAttribute("datetime");
     byId("overdue-count").textContent = subscriptionCount(overdue.length);
-    setLink("overdue-link", overdue.length ? `#subscription-row-${overdue[0].id}` : "", "К просроченным подпискам");
+    setLink("overdue-link", overdue.length ? `#subscription-row-${overdue[0].id}` : "", tr("К просроченным подпискам"));
 }
 
 function renderDashboard(subscriptions, payments, summary) {
@@ -672,7 +672,7 @@ async function loadDashboard({ showHistory = false, announceProgress = true } = 
     for (const button of byId("subscription-list").querySelectorAll(".pay-button")) {
         button.setAttribute("aria-disabled", "true");
     }
-    if (!dialog.open && announceProgress) announce("app-announcement", "Загружаем данные…");
+    if (!dialog.open && announceProgress) announce("app-announcement", tr("Загружаем данные…"));
     try {
         // For an unconfirmed write, read the history first. If it contains the receipt,
         // the later reads of the schedule and totals can see that same committed write.
@@ -689,7 +689,7 @@ async function loadDashboard({ showHistory = false, announceProgress = true } = 
         const historyLinkFocused = document.activeElement === byId("dashboard-status-link");
         byId("dashboard-error").hidden = true;
         if (paymentOutcome) reconcilePayment(snapshot);
-        else if (!dialog.open && announceProgress) announce("app-announcement", "Данные обновлены.");
+        else if (!dialog.open && announceProgress) announce("app-announcement", tr("Данные обновлены."));
         if (!dialog.open) {
             if (showHistory && historyLinkFocused) {
                 const { hash } = byId("dashboard-status-link");
@@ -702,15 +702,15 @@ async function loadDashboard({ showHistory = false, announceProgress = true } = 
     } catch (error) {
         if (!active()) return null;
         if (error.status === 401) {
-            showAuth("Сессия завершилась. Войдите снова.");
+            showAuth(tr("Сессия завершилась. Войдите снова."));
         } else {
             const focusInData = byId("dashboard-data").contains(document.activeElement);
             byId("dashboard-data").hidden = true;
             byId("dashboard-error").hidden = false;
             if (paymentOutcome?.payment) renderPaymentOutcome({ speak: false });
             const message = paymentOutcome?.payment
-                ? "Платёж сохранён. Не удалось обновить дату, сводку и историю. Повторите загрузку."
-                : "Не удалось обновить данные кабинета. Повторите загрузку.";
+                ? tr("Платёж сохранён. Не удалось обновить дату, сводку и историю. Повторите загрузку.")
+                : tr("Не удалось обновить данные кабинета. Повторите загрузку.");
             setNotice("dashboard-error-message", message);
             if (!dialog.open) {
                 announce("app-announcement", message);
@@ -737,10 +737,10 @@ async function loadDashboard({ showHistory = false, announceProgress = true } = 
 }
 
 const actionLabels = {
-    add: ["Новая подписка", "Сохранить", "Сохраняем…"],
-    edit: ["Редактирование подписки", "Сохранить изменения", "Сохраняем…"],
-    pay: ["Записать платёж", "Записать платёж", "Записываем…"],
-    delete: ["Удалить подписку?", "Удалить подписку", "Удаляем…"],
+    add: [tr("Новая подписка"), tr("Сохранить"), tr("Сохраняем…")],
+    edit: [tr("Редактирование подписки"), tr("Сохранить изменения"), tr("Сохраняем…")],
+    pay: [tr("Записать платёж"), tr("Записать платёж"), tr("Записываем…")],
+    delete: [tr("Удалить подписку?"), tr("Удалить подписку"), tr("Удаляем…")],
 };
 
 function warnBeforeLeaving(event) {
@@ -775,19 +775,19 @@ function renderDialogDescription(kind, subscription) {
         const details = createElement("div", "confirmation");
         details.append(
             createElement("strong", "confirm-name", subscription.name),
-            createElement("span", "confirm-amount", `Общий платёж ${formatMoney(subscription.monthly_cost)}`),
-            createElement("span", "confirm-share", `Моя доля ${formatMoney(subscription.personal_share ?? subscription.monthly_cost)}`),
-            createElement("span", "confirm-date", `Плановая дата — ${formatDate(subscription.next_payment_date)}`),
-            createElement("span", "confirm-next", next ? `Ожидаемый следующий срок — ${formatDate(next)}` : "Следующий срок выходит за пределы календаря (31.12.9999)."),
+            createElement("span", "confirm-amount", tr`Общий платёж ${formatMoney(subscription.monthly_cost)}`),
+            createElement("span", "confirm-share", tr`Моя доля ${formatMoney(subscription.personal_share ?? subscription.monthly_cost)}`),
+            createElement("span", "confirm-date", tr`Плановая дата — ${formatDate(subscription.next_payment_date)}`),
+            createElement("span", "confirm-next", next ? tr`Ожидаемый следующий срок — ${formatDate(next)}` : tr("Следующий срок выходит за пределы календаря (31.12.9999).")),
         );
         details.querySelector(".confirm-name").prepend(brandMark(subscription.brand_key));
-        description.replaceChildren(details, createElement("p", "", "Подтверждение добавит совершённую оплату в историю платежей."));
+        description.replaceChildren(details, createElement("p", "", tr("Подтверждение добавит совершённую оплату в историю платежей.")));
     } else if (kind === "delete") {
-        description.textContent = `«${subscription.name}» исчезнет из ближайших платежей. История оплат сохранится.`;
+        description.textContent = tr`«${subscription.name}» исчезнет из ближайших платежей. История оплат сохранится.`;
     } else {
         description.textContent = presentation && subscription
-            ? "В режиме показа название, категория и карта скрыты. Их можно изменить после выхода из режима."
-            : "Платёж повторяется каждый месяц.";
+            ? tr("В режиме показа название, категория и карта скрыты. Их можно изменить после выхода из режима.")
+            : tr("Платёж повторяется каждый месяц.");
     }
 }
 
@@ -799,7 +799,7 @@ function showSubscriptionOptions(open) {
 function openDialog(kind, trigger, subscription) {
     if (!session || dialog.open) return;
     if (kind === "pay" && !byId("loading").hidden) {
-        announce("app-announcement", "Обновляем данные платежей. Дождитесь завершения загрузки.");
+        announce("app-announcement", tr("Обновляем данные платежей. Дождитесь завершения загрузки."));
         return;
     }
     currentAction = { kind, trigger, subscription, busy: false };
@@ -842,7 +842,7 @@ function setDialogBusy(busy) {
     const waitingForPayment = busy && currentAction.kind === "pay";
     byId("dialog-close").disabled = busy && !waitingForPayment;
     dialogCancel.disabled = busy && !waitingForPayment;
-    dialogCancel.textContent = waitingForPayment ? "Прекратить ожидание" : "Отмена";
+    dialogCancel.textContent = waitingForPayment ? tr("Прекратить ожидание") : tr("Отмена");
     dialogSubmit.disabled = busy;
     dialogSubmit.setAttribute("aria-busy", String(busy));
     dialogSubmit.textContent = actionLabels[currentAction.kind][busy ? 2 : 1];
@@ -877,11 +877,11 @@ function subscriptionBody() {
     const cost = costInput.value.replace(",", ".");
     if (!name || !category) {
         const field = name ? categoryInput : nameInput;
-        showFormError(dialogForm, `Заполните поле «${fieldNames[field.name]}».`, field);
+        showFormError(dialogForm, tr`Заполните поле «${fieldNames[field.name]}».`, field);
         return null;
     }
     if (!(Number(cost) > 0)) {
-        showFormError(dialogForm, "Месячная стоимость должна быть больше нуля.", costInput);
+        showFormError(dialogForm, tr("Месячная стоимость должна быть больше нуля."), costInput);
         return null;
     }
     if (Number(cost) > 10000000) {
@@ -892,7 +892,7 @@ function subscriptionBody() {
     const share = shareInput.value ? normalizeAmount(shareInput.value) : null;
     if (share !== null && minorUnits(share) > minorUnits(cost)) {
         showSubscriptionOptions(true);
-        showFormError(dialogForm, "Моя доля не может превышать месячную стоимость.", shareInput);
+        showFormError(dialogForm, tr("Моя доля не может превышать месячную стоимость."), shareInput);
         return null;
     }
     if (share !== null || currentAction.kind === "edit") body.personal_share = share;
@@ -928,24 +928,24 @@ async function performAction(action, account, body) {
 }
 
 function successMessage(action, response) {
-    if (action.kind === "add") return `Подписка «${visibleSubscription(response.data).name}» добавлена.`;
-    if (action.kind === "edit") return `Изменения подписки «${visibleSubscription(response.data).name}» сохранены.`;
-    if (action.kind === "delete") return `Подписка «${action.subscription.name}» удалена.`;
+    if (action.kind === "add") return tr`Подписка «${visibleSubscription(response.data).name}» добавлена.`;
+    if (action.kind === "edit") return tr`Изменения подписки «${visibleSubscription(response.data).name}» сохранены.`;
+    if (action.kind === "delete") return tr`Подписка «${action.subscription.name}» удалена.`;
     const payment = visiblePayment(response.data);
-    const result = response.status === 200 ? "Платёж за этот период уже записан." : "Платёж записан.";
-    return `${result} «${payment.subscription_name}» — ${formatMoney(payment.amount)}. Плановая дата — ${formatDate(payment.scheduled_for)} Оплачено — ${formatDate(payment.paid_on)}`;
+    const result = response.status === 200 ? tr("Платёж за этот период уже записан.") : tr("Платёж записан.");
+    return tr`${result} «${payment.subscription_name}» — ${formatMoney(payment.amount)}. Плановая дата — ${formatDate(payment.scheduled_for)} Оплачено — ${formatDate(payment.paid_on)}`;
 }
 
 function renderPaymentOutcome({ snapshot, focus = false, speak = true } = {}) {
     const { action, payment, status } = paymentOutcome;
     const next = snapshot?.subscriptions.find((item) => item.id === action.subscription.id);
     const receiptLoaded = snapshot?.payments.some((item) => item.id === payment.id);
-    const schedule = next ? ` Следующий платёж — ${formatDate(next.next_payment_date)}` : "";
+    const schedule = next ? tr` Следующий платёж — ${formatDate(next.next_payment_date)}` : "";
     setDashboardStatus(successMessage(action, { data: payment, status }) + schedule, {
         focus,
         speak,
         href: receiptLoaded ? `#payment-${payment.id}` : "#history-heading",
-        label: receiptLoaded ? "Перейти к квитанции" : "Перейти к истории платежей",
+        label: receiptLoaded ? tr("Перейти к квитанции") : tr("Перейти к истории платежей"),
     });
 }
 
@@ -954,7 +954,7 @@ function reconcilePayment(snapshot) {
         const receipt = snapshot.payments.find((item) => item.id === paymentOutcome.payment.id);
         if (!receipt || receipt.voided_on) {
             paymentOutcome = null;
-            setDashboardStatus(receipt ? "Оплата аннулирована. Квитанция осталась в истории." : "Квитанция не найдена. Проверьте историю платежей.");
+            setDashboardStatus(receipt ? tr("Оплата аннулирована. Квитанция осталась в истории.") : tr("Квитанция не найдена. Проверьте историю платежей."));
             return;
         }
         renderPaymentOutcome({ snapshot });
@@ -970,19 +970,19 @@ function reconcilePayment(snapshot) {
     }
 
     const subscription = snapshot.subscriptions.find((item) => item.id === id);
-    let guidance = "Подписка больше не активна.";
+    let guidance = tr("Подписка больше не активна.");
     if (subscription) {
         guidance = subscription.next_payment_date === period
-            ? "Можете заново подтвердить запись за эту дату, проверив сумму."
-            : "Плановая дата подписки изменилась.";
+            ? tr("Можете заново подтвердить запись за эту дату, проверив сумму.")
+            : tr("Плановая дата подписки изменилась.");
     }
-    setDashboardStatus(`${uncertainty} Квитанция за ${formatDate(period)} пока не появилась в истории. ${guidance}`, { error: true });
+    setDashboardStatus(tr`${uncertainty} Квитанция за ${formatDate(period)} пока не появилась в истории. ${guidance}`, { error: true });
 }
 
 function paymentUncertainty(action, error) {
     const reason = action.controller?.signal.reason;
-    if (reason === "timeout") return "Время ожидания истекло.";
-    if (reason === "cancelled") return "Ожидание прекращено.";
+    if (reason === "timeout") return tr("Время ожидания истекло.");
+    if (reason === "cancelled") return tr("Ожидание прекращено.");
     if (!error.status || error.status >= 500) return error.message;
     return "";
 }
@@ -1019,7 +1019,7 @@ authForm.addEventListener("submit", async (event) => {
         if (mode === "register") {
             setAuthMode("login");
             emailInput.value = data.email;
-            const message = "Аккаунт создан. Введите пароль, чтобы войти.";
+            const message = tr("Аккаунт создан. Введите пароль, чтобы войти.");
             setNotice("auth-status", message);
             announce("app-announcement", message);
             nextFocus = passwordInput;
@@ -1044,7 +1044,7 @@ byId("switch-auth").addEventListener("click", () => {
     announce("app-announcement");
     emailInput.focus();
 });
-byId("sign-out").addEventListener("click", () => showAuth("Вы вышли из аккаунта."));
+byId("sign-out").addEventListener("click", () => showAuth(tr("Вы вышли из аккаунта.")));
 byId("retry-load").addEventListener("click", () => {
     if (byId("loading").hidden) void loadDashboard();
 });
@@ -1101,7 +1101,7 @@ dialogForm.addEventListener("submit", async (event) => {
         appendExtraValues(body);
         if (Object.keys(body).length === 0) {
             closeDialog();
-            setDashboardStatus("Изменений нет.");
+            setDashboardStatus(tr("Изменений нет."));
             return;
         }
     }
@@ -1124,11 +1124,11 @@ dialogForm.addEventListener("submit", async (event) => {
         if (session !== account || currentAction !== action) return;
         const uncertainty = action.kind === "pay" && paymentUncertainty(action, error);
         if (error.status === 401) {
-            showAuth("Сессия завершилась. Войдите снова.");
+            showAuth(tr("Сессия завершилась. Войдите снова."));
         } else if (uncertainty) {
             closeDialog(false);
             paymentOutcome = { action, uncertainty };
-            setDashboardStatus(`${uncertainty} Проверяем историю платежей перед повтором.`, { error: true, focus: true });
+            setDashboardStatus(tr`${uncertainty} Проверяем историю платежей перед повтором.`, { error: true, focus: true });
             await loadDashboard({ announceProgress: false });
         } else if (error.status === 404 && action.subscription) {
             closeDialog();
