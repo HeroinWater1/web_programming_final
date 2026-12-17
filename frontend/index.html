@@ -18,6 +18,25 @@
     <a class="skip-link" href="#main-content">К основному содержимому</a>
     <div id="app-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    <main id="landing-view" class="landing" tabindex="-1" hidden>
+        <header class="landing-header">
+            <div class="brand" translate="no"><span class="brand-mark" aria-hidden="true"></span>Баланс</div>
+            <button id="landing-login" type="button" class="button button-secondary">Войти</button>
+        </header>
+        <section class="landing-hero">
+            <h1>Все ежемесячные подписки в одном месте</h1>
+            <p>Баланс напоминает о ближайших платежах, хранит историю оплат и показывает, сколько уходит за месяц. Банковскую карту подключать не нужно.</p>
+            <button id="landing-register" type="button" class="button button-primary">Зарегистрироваться</button>
+            <img src="/assets/dashboard.png" alt="Кабинет «Баланса»: список подписок, сводка за месяц и история платежей">
+        </section>
+        <ul class="landing-features">
+            <li><h2>Ближайшие платежи</h2><p>Список отсортирован по дате, просроченные платежи отмечены.</p></li>
+            <li><h2>Оплата в один шаг</h2><p>Отметьте платёж: он попадёт в историю, а дата перейдёт на следующий месяц.</p></li>
+            <li><h2>Сумма за месяц</h2><p>Сколько уже оплачено и сколько ещё предстоит, в тенге.</p></li>
+            <li><h2>Только ваши данные</h2><p>Подписки и квитанции видны только владельцу аккаунта.</p></li>
+        </ul>
+    </main>
+
     <main id="auth-view" class="auth-layout" hidden>
         <div class="auth-sheet">
             <section class="auth-cover" aria-label="Баланс — учёт подписок">
@@ -263,7 +282,7 @@
                     </div>
                     <div class="field">
                         <label for="subscription-date">Дата ближайшего платежа</label>
-                        <input id="subscription-date" name="next_payment_date" type="date" autocomplete="off" max="9999-12-31" required>
+                        <input id="subscription-date" name="next_payment_date" type="text" autocomplete="off" required>
                     </div>
                 </fieldset>
                 <p id="dialog-error" class="notice notice-error" hidden></p>

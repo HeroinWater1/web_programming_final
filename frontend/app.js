@@ -158,7 +158,7 @@ const inputHints = {
     email: "Введите адрес в формате name@example.com.",
     password: "Для регистрации нужен пароль от 8 до 128 символов.",
     monthly_cost: "Введите сумму в тенге, например 1490,50.",
-    next_payment_date: "Выберите дату ближайшего платежа.",
+    next_payment_date: "Введите дату ближайшего платежа в формате дд.мм.гггг.",
     personal_share: "Введите долю в тенге с точностью до двух знаков после запятой.",
     review_days: "Укажите целое число от 1 до 365.",
 };
@@ -284,6 +284,7 @@ function showAuth(message = "", focus = true) {
     clearDashboard();
     if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     byId("dashboard-view").hidden = true;
+    byId("landing-view").hidden = true;
     byId("auth-view").hidden = false;
     document.querySelector(".skip-link").href = "#auth-content";
     authForm.reset();
@@ -293,11 +294,19 @@ function showAuth(message = "", focus = true) {
     if (focus) byId("auth-content").focus();
 }
 
+function showLanding() {
+    showAuth("", false);
+    byId("auth-view").hidden = true;
+    byId("landing-view").hidden = false;
+    document.querySelector(".skip-link").href = "#landing-view";
+}
+
 function showDashboard(account) {
     session = account;
     saveSession();
     clearDashboard();
     byId("auth-view").hidden = true;
+    byId("landing-view").hidden = true;
     byId("dashboard-view").hidden = false;
     document.querySelector(".skip-link").href = "#main-content";
     syncNavigation();
@@ -807,7 +816,7 @@ function openDialog(kind, trigger, subscription) {
         nameInput.value = subscription.name;
         categoryInput.value = subscription.category;
         costInput.value = String(subscription.monthly_cost).replace(".", ",");
-        dateInput.value = subscription.next_payment_date;
+        dateInput.value = dmyDate(subscription.next_payment_date);
         shareInput.value = subscription.personal_share == null ? "" : String(subscription.personal_share).replace(".", ",");
         reviewDaysInput.value = subscription.review_days ?? "";
     }
@@ -879,7 +888,7 @@ function subscriptionBody() {
         showFormError(dialogForm, "Месячная стоимость не может быть больше 10 000 000 ₸.", costInput);
         return null;
     }
-    const body = { name, category, monthly_cost: normalizeAmount(cost), next_payment_date: dateInput.value };
+    const body = { name, category, monthly_cost: normalizeAmount(cost), next_payment_date: isoDate(dateInput.value) };
     const share = shareInput.value ? normalizeAmount(shareInput.value) : null;
     if (share !== null && minorUnits(share) > minorUnits(cost)) {
         showSubscriptionOptions(true);
@@ -1148,6 +1157,13 @@ dialogForm.addEventListener("submit", async (event) => {
 installBalanceTools();
 void installPresentation();
 installHours();
+setupDateInput(dateInput);
+for (const [id, mode] of [["landing-login", "login"], ["landing-register", "register"]]) {
+    byId(id).addEventListener("click", () => {
+        showAuth();
+        setAuthMode(mode);
+    });
+}
 const restored = readSession();
 if (restored) showDashboard(restored);
-else showAuth("", false);
+else showLanding();

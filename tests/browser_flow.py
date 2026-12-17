@@ -151,6 +151,9 @@ def submit(page, button, method, path, status):
 
 
 def sign_in(page, account):
+    expect(page.locator("#landing-view, #auth-view").locator("visible=true")).to_be_visible()
+    if page.locator("#landing-view").is_visible():
+        page.locator("#landing-login").click()
     page.get_by_label("Электронная почта").fill(account["email"])
     page.locator("#auth-password").fill(account["password"])
     submit(page, page.get_by_role("button", name="Войти", exact=True), "POST", "/api/auth/login", 200)
@@ -818,6 +821,8 @@ def test_shared_price_renewal_and_overdue_periods_in_browser(browser, scenario_s
         shared_path = f"{SUBSCRIPTIONS}/{shared}"
         submit(page, editor.get_by_role("button", name="Сохранить изменения"), "PATCH", shared_path, 200)
         expect(editor).to_be_hidden()
+        # The breakdown renders once from the loaded snapshot, so wait for the reload.
+        expect(page.locator("#dashboard-data")).not_to_have_attribute("aria-busy", "true")
 
         page.locator("#upcoming-breakdown-toggle").click()
         upcoming = page.locator("#upcoming-breakdown-list")
@@ -832,7 +837,7 @@ def test_shared_price_renewal_and_overdue_periods_in_browser(browser, scenario_s
         submit(page, page.locator("#renewal-later"), "PUT", f"{shared_path}/renewal", 200)
         page.reload()
         shared_details.click()
-        expect(page.locator("#renewal-date")).to_have_value("2026-12-16")
+        expect(page.locator("#renewal-date")).to_have_value("16.12.2026")
         expect(page.locator("#renewal-note")).to_have_value("Проверить каталог")
         page.keyboard.press("Escape")
 
@@ -987,4 +992,4 @@ def test_subscription_lifecycle_across_browser_sessions_and_restart(browser, ser
         page.get_by_role("button", name="Выйти").click()
         expect(page.locator("#auth-status")).to_contain_text("Вы вышли из аккаунта")
         page.reload()
-        expect(page.get_by_role("heading", name="Вход в аккаунт")).to_be_visible()
+        expect(page.locator("#landing-view")).to_be_visible()
